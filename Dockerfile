@@ -54,9 +54,10 @@ ARG VCS_REF=""
 
 COPY --from=node-runtime /usr/local/bin/node /usr/local/bin/node
 COPY --from=node-runtime /usr/local/lib/node_modules /usr/local/lib/node_modules
-RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
+RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 && rm -rf /var/lib/apt/lists/* && \
+    ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
     ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx && \
-    node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||(a===22&&b>=19)?0:1)'
+    node -e 'const [a,b,c]=process.versions.node.split(".").map(Number);process.exit(a>26||(a===26&&(b>15||(b===15&&c>=1)))?0:1)'
 
 WORKDIR /src
 ENV GOPROXY=${GOPROXY} \
@@ -111,6 +112,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ripgrep \
         iputils-ping \
         jq \
+        libatomic1 \
         libsqlite3-0 \
         libstdc++6 \
         netcat-openbsd \
@@ -133,7 +135,7 @@ COPY --from=node-runtime /usr/local/bin/node /usr/local/bin/node
 COPY --from=node-runtime /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
     ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx && \
-    node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||(a===22&&b>=19)?0:1)'
+    node -e 'const [a,b,c]=process.versions.node.split(".").map(Number);process.exit(a>26||(a===26&&(b>15||(b===15&&c>=1)))?0:1)'
 
 COPY requirements.txt /tmp/requirements.txt
 RUN python3 -m venv "${VIRTUAL_ENV}" && \
@@ -199,6 +201,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ripgrep \
         iputils-ping \
         jq \
+        libatomic1 \
         libsqlite3-0 \
         libstdc++6 \
         netcat-traditional \
@@ -259,7 +262,7 @@ COPY --from=node-runtime /usr/local/bin/node /usr/local/bin/node
 COPY --from=node-runtime /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
     ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx && \
-    node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||(a===22&&b>=19)?0:1)'
+    node -e 'const [a,b,c]=process.versions.node.split(".").map(Number);process.exit(a>26||(a===26&&(b>15||(b===15&&c>=1)))?0:1)'
 
 COPY requirements.txt /tmp/requirements.txt
 RUN python3 -m venv "${VIRTUAL_ENV}" && \
