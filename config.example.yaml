@@ -1,7 +1,7 @@
 # Fresh installations follow this independent repository. Existing deployments
 # retain their own update.repo; adopting this version does not modify a running service.
 update:
-  repo: https://github.com/Sycun/CyberStrikeAI
+  repo: https://github.com/radicalrad/CyberStrikeAI
 
 # ============================================
 # CyberStrikeAI Configuration File

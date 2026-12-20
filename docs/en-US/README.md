@@ -1,6 +1,6 @@
 # English Documentation
 
-[Documentation home](../README.md) | [中文](../zh-CN/README.md)
+[Documentation home](../README.md) | [Chinese](../zh-CN/README.md)
 
 ## Choose a path
 
@@ -19,17 +19,19 @@
 
 ## Feature guides
 
+- [Deep Assessments](deep-assessments.md) · [Batch Task Management](task-management.md) · [Global Web Search](web-search.md) · [Global Operations](global-operations.md)
 - [Resuming Project Tasks](project-resume.md) · [Token Usage Analysis](token-usage-monitoring.md)
 - [HTTP Test Tool Proxy Pool](http-proxy-pool.md)
 - [Asset Management](asset-management.md) · [Knowledge Base](knowledge-base.md) · [Robot / Chatbot](robot.md) · [Vision](VISION.md)
 - [WebShell](webshell.md) · [C2](c2.md) · [MCP Federation](mcp-federation.md)
 - [Purple-Team Control Efficacy and ATT&CK Telemetry](purple-team-control-efficacy.md)
+- [ASM Platform Capability Baseline](asm-platform-capability-baseline.md) · [Word Reports](word-reports.md)
 
 ## Operations and reference
 
 - [Deployment](deployment.md) · [Configuration](configuration.md) · [Configuration Profiles](configuration-profiles.md)
 - [Security Hardening](security-hardening.md) · [Audit and Monitoring](audit-and-monitoring.md) · [Runbooks](runbooks.md)
-- [API Reference](api-reference.md) · [API Recipes](api-recipes.md) · [Troubleshooting](troubleshooting.md)
+- [API Reference](api-reference.md) · [API Recipes](api-recipes.md) · [Asynchronous Conversation API](async-conversation-api.md) · [Troubleshooting](troubleshooting.md)
 
 ## Development and release
 
@@ -37,5 +39,3 @@
 - [Testing](testing.md) · [Contributing](contributing-guide.md) · [Release Process](release-process.md)
 
 - [Pi runtime and migration](pi-runtime.md)
-
-- [Batch task management (Chinese)](../zh-CN/task-management.md)

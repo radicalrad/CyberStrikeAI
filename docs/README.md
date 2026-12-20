@@ -1,6 +1,6 @@
 # CyberStrikeAI Documentation
 
-[中文](#chinese-documentation) | [English](#english-documentation)
+[Chinese](#chinese-documentation) | [English](#english-documentation)
 
 CyberStrikeAI documentation is organized by user journey. Start with deployment, then move to the topic that matches your task.
 
@@ -29,8 +29,15 @@ CyberStrikeAI documentation is organized by user journey. Start with deployment,
 
 ### Feature guides
 
+- [Deep Assessments](zh-CN/deep-assessments.md)
+- [Batch Task Management](zh-CN/task-management.md)
+- [Global Web Search](zh-CN/web-search.md)
+- [Global Operations and Task Containers](zh-CN/global-operations.md)
 - [Asset Management](zh-CN/asset-management.md)
 - [Resuming Project Tasks](zh-CN/project-resume.md)
+- [ASM Platform Capability Baseline](zh-CN/asm-platform-capability-baseline.md)
+- [Word Reports](zh-CN/word-reports.md)
+- [Asynchronous Conversation API](zh-CN/async-conversation-api.md)
 - [Token Usage Analysis](zh-CN/token-usage-monitoring.md)
 - [HTTP Test Tool Proxy Pool](zh-CN/http-proxy-pool.md)
 - [Knowledge Base](zh-CN/knowledge-base.md)
@@ -48,6 +55,7 @@ CyberStrikeAI documentation is organized by user journey. Start with deployment,
 - [Testing](zh-CN/testing.md)
 - [Contributing](zh-CN/contributing-guide.md)
 - [Release Process](zh-CN/release-process.md)
+- [Pi runtime and migration](zh-CN/pi-runtime.md)
 
 ## English Documentation
 
@@ -75,6 +83,10 @@ CyberStrikeAI documentation is organized by user journey. Start with deployment,
 ### Feature guides
 
 - [Asset Management](en-US/asset-management.md)
+- [Deep Assessments](en-US/deep-assessments.md)
+- [Batch Task Management](en-US/task-management.md)
+- [Global Web Search](en-US/web-search.md)
+- [Global Operations and Task Containers](en-US/global-operations.md)
 - [Resuming Project Tasks](en-US/project-resume.md)
 - [Token Usage Analysis](en-US/token-usage-monitoring.md)
 - [HTTP Test Tool Proxy Pool](en-US/http-proxy-pool.md)
@@ -84,6 +96,9 @@ CyberStrikeAI documentation is organized by user journey. Start with deployment,
 - [Vision Analysis](en-US/VISION.md)
 - [WebShell Management](en-US/webshell.md)
 - [C2 Guide](en-US/c2.md)
+- [ASM Platform Capability Baseline](en-US/asm-platform-capability-baseline.md)
+- [Word Reports](en-US/word-reports.md)
+- [Asynchronous Conversation API](en-US/async-conversation-api.md)
 
 ### Development and release
 
@@ -93,6 +108,7 @@ CyberStrikeAI documentation is organized by user journey. Start with deployment,
 - [Testing](en-US/testing.md)
 - [Contributing](en-US/contributing-guide.md)
 - [Release Process](en-US/release-process.md)
+- [Pi runtime and migration](en-US/pi-runtime.md)
 
 ## Documentation conventions
 

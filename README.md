@@ -2,6 +2,7 @@
   <img src="images/logo.png" alt="CyberStrikeAI" width="144">
   <h1>CyberStrikeAI</h1>
   <p><strong>Describe goals or tasks, run tool-calling security agents, and record verifiable execution evidence.</strong></p>
+  <p><strong>English</strong> · <a href="README_CN.md">Chinese</a></p>
   <p>
     <a href="https://github.com/radicalrad/CyberStrikeAI/actions/workflows/pi-runtime.yml"><img src="https://github.com/radicalrad/CyberStrikeAI/actions/workflows/pi-runtime.yml/badge.svg?branch=main" alt="Pi runtime CI"></a>
     <a href="https://github.com/radicalrad/CyberStrikeAI/actions/workflows/deep-assessments.yml"><img src="https://github.com/radicalrad/CyberStrikeAI/actions/workflows/deep-assessments.yml/badge.svg?branch=main" alt="Deep assessments CI"></a>
@@ -13,7 +14,7 @@
 CyberStrikeAI is an open-source cybersecurity agent workbench built with **Go + Pi** (Go backend + React / Semi Design frontend). It unifies interactive security chat, goal-driven **Deep Assessments**, and list-driven **Batch Tasks**, enabling security agents to orchestrate tools and record structured execution evidence.
 
 >
-> **[radicalrad/CyberStrikeAI](https://github.com/radicalrad/CyberStrikeAI)** is a community fork of [Sycun/CyberStrikeAI](https://github.com/Sycun/CyberStrikeAI) that extends the upstream project with:
+> **[radicalrad/CyberStrikeAI](https://github.com/radicalrad/CyberStrikeAI)** is a community fork of the original CyberStrikeAI project that extends it with:
 > - **English-first translation** of the application source, prompts, documentation, UI, and agent skills, while preserving the existing localization catalogs and upstream commit history.
 > - **Expanded skills library** with additional security skills imported and adapted from multiple repositories.
 > - **OpenCode Go support** for model channels, including OpenCode Go endpoint handling and automatic `x-opencode-session` request headers (set `provider: opencode-go` and use the `https://opencode.ai/inference/go` base URL).
@@ -142,8 +143,8 @@ Deployments require the runtime directory, `web/static/`, and a matching Pi work
 CyberStrikeAI provides three complementary ways to run security work over a shared project asset library, tool permissions, and vulnerability records:
 
 - **Chat**: Interactive investigation and ad-hoc tool execution across single-agent, Deep, Plan-Execute, and Supervisor modes, with project-grouped conversations and live mid-run steering via **Interrupt & continue**.
-- **Deep Assessments**: Goal-driven persistent assessment workbench powered by native Pi sessions. Maintains attack-surface graphs, exploration graphs, prioritized intent queues, in-task operator Q&A, and receipt-backed acceptance criteria across pause/resume cycles. See the [deep assessments guide (zh-CN)](docs/zh-CN/deep-assessments.md).
-- **Tasks (Task Management)**: Queue-based batch execution for explicit task lists. Open **Tasks → New task** (`Task Management`), enter one task per line, and configure project scope, role, agent mode, tool approval, concurrency, and optional Cron schedules. Inspect per-subtask results and conversations, or pause, resume, and edit subtasks from the queue detail view. See [batch task management (zh-CN)](docs/zh-CN/task-management.md).
+- **Deep Assessments**: Goal-driven persistent assessment workbench powered by native Pi sessions. Maintains attack-surface graphs, exploration graphs, prioritized intent queues, in-task operator Q&A, and receipt-backed acceptance criteria across pause/resume cycles. See the [deep assessments guide](docs/en-US/deep-assessments.md).
+- **Tasks (Task Management)**: Queue-based batch execution for explicit task lists. Open **Tasks → New task** (`Task Management`), enter one task per line, and configure project scope, role, agent mode, tool approval, concurrency, and optional Cron schedules. Inspect per-subtask results and conversations, or pause, resume, and edit subtasks from the queue detail view. See [batch task management](docs/en-US/task-management.md).
 
 <a id="capabilities"></a>
 
@@ -152,8 +153,8 @@ CyberStrikeAI provides three complementary ways to run security work over a shar
 | Capability | What it provides | Details |
 | --- | --- | --- |
 | Pi agent orchestration | Single-agent, Deep, Plan-Execute, and Supervisor modes with live steering and reasoning controls | [Agents and roles](docs/en-US/agent-and-role-guide.md) |
-| Deep assessments | Goal-driven planning, shared attack-surface graph, hot/cold exploration graph, intent queues, and acceptance matrix | [Deep assessments (zh-CN)](docs/zh-CN/deep-assessments.md) |
-| Batch task queues | Concurrent task lists, Cron schedules, pause/resume, and subtask conversation logs | [Task management (zh-CN)](docs/zh-CN/task-management.md) |
+| Deep assessments | Goal-driven planning, shared attack-surface graph, hot/cold exploration graph, intent queues, and acceptance matrix | [Deep assessments](docs/en-US/deep-assessments.md) |
+| Batch task queues | Concurrent task lists, Cron schedules, pause/resume, and subtask conversation logs | [Task management](docs/en-US/task-management.md) |
 | Tools, skills, and proxy pool | YAML tool recipes, MCP connections, on-demand skills, and isolated HTTP egress proxy pool | [Tools](tools/README_EN.md) · [Skills](skills/README.md) · [Proxy pool](docs/en-US/http-proxy-pool.md) |
 | Visual workflows | Compose agent, tool, conditional, and human-approval nodes | [Workflows](docs/en-US/workflow-graph.md) |
 | Knowledge, evidence, and reports | RAG retrieval, project facts, raw tool receipts, attack-chain analysis, and Word / Markdown reports | [Knowledge base](docs/en-US/knowledge-base.md) · [Reports](docs/en-US/word-reports.md) |
@@ -190,16 +191,16 @@ Fresh installations using [config.example.yaml](config.example.yaml) point updat
 
 ```yaml
 update:
-  repo: https://github.com/Sycun/CyberStrikeAI
+  repo: https://github.com/radicalrad/CyberStrikeAI
 ```
 
-When migrating an older installation, ensure `update.repo` is set to `https://github.com/Sycun/CyberStrikeAI` in `config.yaml` or under **System settings → One-Click Update** (leaving `update.repo` empty still points to the historical upstream URL, which no longer publishes open-source updates). One-click update pulls the latest source, rebuilds a matching Pi worker and server binary, and preserves existing self-signed TLS certificates and active sessions; see [deployment](docs/en-US/deployment.md) for details.
+When migrating an older installation, ensure `update.repo` is set to `https://github.com/radicalrad/CyberStrikeAI` in `config.yaml` or under **System settings → One-Click Update** (leaving `update.repo` empty points to the legacy official repository, which no longer publishes open-source updates). One-click update pulls the latest source, rebuilds a matching Pi worker and server binary, and preserves existing self-signed TLS certificates and active sessions; see [deployment](docs/en-US/deployment.md) for details.
 
 Before upgrading from an older Eino-based release, back up your configuration and database and finish or export active workflow runs: **legacy Eino binary workflow checkpoints cannot be resumed in this version**. Historical records, configuration keys, and compatibility routes remain readable, with no legacy-engine fallback switch. See the [Pi runtime and migration guide](docs/en-US/pi-runtime.md).
 
 ## Validation and scope
 
-Continuous integration covers Go backend tests, Pi runtime protocol checks, frontend builds, process isolation, HTTP proxy pool tests, and isolated regressions for deep assessments and batch queues; check [GitHub Actions](https://github.com/Sycun/CyberStrikeAI/actions) for current status. Automated checks do not replace live evaluation—model compatibility, token cost, and effectiveness on real targets depend on your configured model channel and environment.
+Continuous integration covers Go backend tests, Pi runtime protocol checks, frontend builds, process isolation, HTTP proxy pool tests, and isolated regressions for deep assessments and batch queues; check [GitHub Actions](https://github.com/radicalrad/CyberStrikeAI/actions) for current status. Automated checks do not replace live evaluation—model compatibility, token cost, and effectiveness on real targets depend on your configured model channel and environment.
 
 <a id="documentation"></a>
 
@@ -207,11 +208,11 @@ Continuous integration covers Go backend tests, Pi runtime protocol checks, fron
 
 | What you want to do | Start here |
 | --- | --- |
-| Deploy and configure models | [Deployment](docs/en-US/deployment.md) · [Configuration](docs/en-US/configuration.md) · [Config profiles](docs/en-US/configuration-profiles.md) · [Troubleshooting](docs/en-US/troubleshooting.md) |
-| Run assessments and batch queues | [Deep assessments (zh-CN)](docs/zh-CN/deep-assessments.md) · [Task management (zh-CN)](docs/zh-CN/task-management.md) |
+| Deploy and configure models | [Deployment](docs/en-US/deployment.md) · [Configuration](docs/en-US/configuration.md) · [Config profiles](docs/en-US/configuration-profiles.md) · [Web search](docs/en-US/web-search.md) · [Troubleshooting](docs/en-US/troubleshooting.md) |
+| Run assessments and batch queues | [Deep assessments](docs/en-US/deep-assessments.md) · [Task management](docs/en-US/task-management.md) |
 | Customize agents, tools, and proxies | [Pi runtime](docs/en-US/pi-runtime.md) · [Agents and roles](docs/en-US/agent-and-role-guide.md) · [Tool recipes](tools/README_EN.md) · [HTTP proxy pool](docs/en-US/http-proxy-pool.md) |
 | Integrate external systems | [API reference](docs/en-US/api-reference.md) · [API examples](docs/en-US/api-recipes.md) · [MCP federation](docs/en-US/mcp-federation.md) |
-| Operate a team service | [Security hardening](docs/en-US/security-hardening.md) · [Tool governance](docs/en-US/tool-execution-governance.md) · [Runbooks](docs/en-US/runbooks.md) |
+| Operate a team service | [Global operations](docs/en-US/global-operations.md) · [Security hardening](docs/en-US/security-hardening.md) · [Tool governance](docs/en-US/tool-execution-governance.md) · [Runbooks](docs/en-US/runbooks.md) |
 | Contribute and explore the repo | [Developer guide](docs/en-US/developer-guide.md) · [Testing](docs/en-US/testing.md) · [Repository guide](docs/REPOSITORY_GUIDE.md) |
 
 Browse all topics in the [English documentation](docs/en-US/README.md) or the [bilingual index](docs/README.md).
@@ -220,7 +221,7 @@ Browse all topics in the [English documentation](docs/en-US/README.md) or the [b
 
 ## Feedback and contributions
 
-As an independently maintained open-source branch, community bug reports, feature requests, and pull requests (including tool recipes, UX refinements, and regression tests) are welcome in [Issues](https://github.com/Sycun/CyberStrikeAI/issues) and Pull Requests. When reporting issues, please include the commit hash, OS, model protocol/channel type, reproduction steps, and redacted logs—never upload live API keys, credentials, or sensitive engagement data.
+As an independently maintained open-source branch, community bug reports, feature requests, and pull requests (including tool recipes, UX refinements, and regression tests) are welcome in [Issues](https://github.com/radicalrad/CyberStrikeAI/issues) and Pull Requests. When reporting issues, please include the commit hash, OS, model protocol/channel type, reproduction steps, and redacted logs—never upload live API keys, credentials, or sensitive engagement data.
 
 Thanks to the original authors and past contributors of the earlier open-source [AIPentest/CyberStrikeAI](https://github.com/AIPentest/CyberStrikeAI) project, as well as the Pi, MCP, and broader open-source communities.
 

@@ -4,16 +4,16 @@
   <p><strong>描述目标或任务，驱动安全智能体调用工具并沉淀可核查的执行证据。</strong></p>
   <p><strong>中文</strong> · <a href="README.md">English</a></p>
   <p>
-    <a href="https://github.com/Sycun/CyberStrikeAI/actions/workflows/pi-runtime.yml"><img src="https://github.com/Sycun/CyberStrikeAI/actions/workflows/pi-runtime.yml/badge.svg?branch=main" alt="Pi runtime CI"></a>
-    <a href="https://github.com/Sycun/CyberStrikeAI/actions/workflows/deep-assessments.yml"><img src="https://github.com/Sycun/CyberStrikeAI/actions/workflows/deep-assessments.yml/badge.svg?branch=main" alt="Deep assessments CI"></a>
-    <a href="https://github.com/Sycun/CyberStrikeAI/actions/workflows/frontend-build.yml"><img src="https://github.com/Sycun/CyberStrikeAI/actions/workflows/frontend-build.yml/badge.svg?branch=main" alt="Frontend build CI"></a>
-    <a href="https://github.com/Sycun/CyberStrikeAI/actions/workflows/self-update.yml"><img src="https://github.com/Sycun/CyberStrikeAI/actions/workflows/self-update.yml/badge.svg?branch=main" alt="Self-update CI"></a>
+    <a href="https://github.com/radicalrad/CyberStrikeAI/actions/workflows/pi-runtime.yml"><img src="https://github.com/radicalrad/CyberStrikeAI/actions/workflows/pi-runtime.yml/badge.svg?branch=main" alt="Pi runtime CI"></a>
+    <a href="https://github.com/radicalrad/CyberStrikeAI/actions/workflows/deep-assessments.yml"><img src="https://github.com/radicalrad/CyberStrikeAI/actions/workflows/deep-assessments.yml/badge.svg?branch=main" alt="Deep assessments CI"></a>
+    <a href="https://github.com/radicalrad/CyberStrikeAI/actions/workflows/frontend-build.yml"><img src="https://github.com/radicalrad/CyberStrikeAI/actions/workflows/frontend-build.yml/badge.svg?branch=main" alt="Frontend build CI"></a>
+    <a href="https://github.com/radicalrad/CyberStrikeAI/actions/workflows/self-update.yml"><img src="https://github.com/radicalrad/CyberStrikeAI/actions/workflows/self-update.yml/badge.svg?branch=main" alt="Self-update CI"></a>
   </p>
 </div>
 
 CyberStrikeAI 是基于 **Go + Pi** 构建的开源网络安全智能体工作台（Go 后端 + React / Semi Design 前端），统一承载交互式安全对话、目标驱动的**深度测评**与清单驱动的**批量任务**，由智能体编排调用安全工具并沉淀结构化执行证据。
 
-> 本仓库（[Sycun/CyberStrikeAI](https://github.com/Sycun/CyberStrikeAI)）Fork 自原开源仓库 [AIPentest/CyberStrikeAI](https://github.com/AIPentest/CyberStrikeAI)，完整保留原始提交历史、版权声明与 [Apache-2.0 许可证](LICENSE)。在原官方项目转向闭源后，本仓库由原官方核心维护者 **[Sycun](https://github.com/Sycun)** 作为独立开源分支继续维护与演进。
+> 本仓库（[radicalrad/CyberStrikeAI](https://github.com/radicalrad/CyberStrikeAI)）基于早期开源项目 [AIPentest/CyberStrikeAI](https://github.com/AIPentest/CyberStrikeAI) 演化而来，完整保留原始提交历史、版权声明与 [Apache-2.0 许可证](LICENSE)。本仓库为社区维护的独立分支，遵循 [AGENTS.md](AGENTS.md) 中的 English-first 与上游兼容约定。
 
 [核心特性](#highlights) · [界面预览](#screenshots) · [快速上手](#quick-start) · [任务与测评模式](#delegation) · [主要能力](#capabilities) · [架构](#architecture) · [文档](#documentation) · [反馈与贡献](#contributing)
 
@@ -63,7 +63,7 @@ CyberStrikeAI 是基于 **Go + Pi** 构建的开源网络安全智能体工作�
 以下命令适用于 macOS / Linux 的 Bash 环境：
 
 ```bash
-git clone --branch main https://github.com/Sycun/CyberStrikeAI.git
+git clone --branch main https://github.com/radicalrad/CyberStrikeAI.git
 cd CyberStrikeAI
 cp config.example.yaml config.yaml
 ```
@@ -84,7 +84,7 @@ bash run.sh --http
 仓库内置多阶段 `Dockerfile` 与 `docker-compose.yml`，无需在本机安装 Go、Node.js 或 Python：
 
 ```bash
-git clone --branch main https://github.com/Sycun/CyberStrikeAI.git
+git clone --branch main https://github.com/radicalrad/CyberStrikeAI.git
 cd CyberStrikeAI
 cp .env.example .env
 
@@ -186,16 +186,16 @@ cd web/frontend && npm ci && npm run build
 
 ```yaml
 update:
-  repo: https://github.com/Sycun/CyberStrikeAI
+  repo: https://github.com/radicalrad/CyberStrikeAI
 ```
 
-若从旧版安装迁移而来，请在 `config.yaml` 或 **系统设置 → 一键更新** 中确认更新源已设为 `https://github.com/Sycun/CyberStrikeAI`（`update.repo` 留空仍指向已停止开源更新的旧仓库地址）。一键更新会自动拉取源码、重新构建匹配的 Pi Worker 与服务二进制，并保留现有自签 TLS 证书与登录会话；详细步骤见[部署指南](docs/zh-CN/deployment.md)。
+若从旧版安装迁移而来，请在 `config.yaml` 或 **系统设置 → 一键更新** 中确认更新源已设为 `https://github.com/radicalrad/CyberStrikeAI`（`update.repo` 留空仍指向已停止开源更新的旧官方仓库地址）。一键更新会自动拉取源码、重新构建匹配的 Pi Worker 与服务二进制，并保留现有自签 TLS 证书与登录会话；详细步骤见[部署指南](docs/zh-CN/deployment.md)。
 
 若从早期 Eino 版本升级，请先备份运行配置与数据库，并结束或导出旧工作流任务：**旧版 Eino 二进制工作流检查点无法在当前版本直接续跑**。历史数据记录、常用配置键与兼容路由仍保持可读，但不提供旧引擎切换开关。详见 [Pi 运行时与迁移说明](docs/zh-CN/pi-runtime.md)。
 
 ## 验证与质量边界
 
-持续集成覆盖 Go 后端测试、Pi 运行时协议校验、前端构建、进程隔离、代理池以及深度测评与批量队列的隔离回归检查，最新状态见 [GitHub Actions](https://github.com/Sycun/CyberStrikeAI/actions)。自动化回归不替代真实环境验收；具体模型渠道的兼容性、Token 成本与真实目标测试效果需结合实际环境评估。
+持续集成覆盖 Go 后端测试、Pi 运行时协议校验、前端构建、进程隔离、代理池以及深度测评与批量队列的隔离回归检查，最新状态见 [GitHub Actions](https://github.com/radicalrad/CyberStrikeAI/actions)。自动化回归不替代真实环境验收；具体模型渠道的兼容性、Token 成本与真实目标测试效果需结合实际环境评估。
 
 <a id="documentation"></a>
 
@@ -216,7 +216,7 @@ update:
 
 ## 反馈与贡献
 
-本仓库作为独立开源分支持续演进，欢迎在 [Issues](https://github.com/Sycun/CyberStrikeAI/issues) 提交问题反馈与功能建议，也欢迎围绕工具配方适配、交互体验优化与回归测试提交 Pull Request。反馈问题时请附上 Commit 版本、操作系统、模型协议类型、复现步骤与脱敏日志，切勿上传真实 API Key、登录凭据或敏感目标数据。
+本仓库作为独立开源分支持续演进，欢迎在 [Issues](https://github.com/radicalrad/CyberStrikeAI/issues) 提交问题反馈与功能建议，也欢迎围绕工具配方适配、交互体验优化与回归测试提交 Pull Request。反馈问题时请附上 Commit 版本、操作系统、模型协议类型、复现步骤与脱敏日志，切勿上传真实 API Key、登录凭据或敏感目标数据。
 
 感谢早期开源阶段 [AIPentest/CyberStrikeAI](https://github.com/AIPentest/CyberStrikeAI) 的原作者与历任贡献者，以及 Pi、MCP 等开源社区项目。
 
