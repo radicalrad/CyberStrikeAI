@@ -2,18 +2,16 @@
   <img src="images/logo.png" alt="CyberStrikeAI" width="144">
   <h1>CyberStrikeAI</h1>
   <p><strong>Describe goals or tasks, run tool-calling security agents, and record verifiable execution evidence.</strong></p>
-  <p><a href="README_CN.md">中文</a> · <strong>English</strong></p>
   <p>
-    <a href="https://github.com/Sycun/CyberStrikeAI/actions/workflows/pi-runtime.yml"><img src="https://github.com/Sycun/CyberStrikeAI/actions/workflows/pi-runtime.yml/badge.svg?branch=main" alt="Pi runtime CI"></a>
-    <a href="https://github.com/Sycun/CyberStrikeAI/actions/workflows/deep-assessments.yml"><img src="https://github.com/Sycun/CyberStrikeAI/actions/workflows/deep-assessments.yml/badge.svg?branch=main" alt="Deep assessments CI"></a>
-    <a href="https://github.com/Sycun/CyberStrikeAI/actions/workflows/frontend-build.yml"><img src="https://github.com/Sycun/CyberStrikeAI/actions/workflows/frontend-build.yml/badge.svg?branch=main" alt="Frontend build CI"></a>
-    <a href="https://github.com/Sycun/CyberStrikeAI/actions/workflows/self-update.yml"><img src="https://github.com/Sycun/CyberStrikeAI/actions/workflows/self-update.yml/badge.svg?branch=main" alt="Self-update CI"></a>
+    <a href="https://github.com/radicalrad/CyberStrikeAI/actions/workflows/pi-runtime.yml"><img src="https://github.com/radicalrad/CyberStrikeAI/actions/workflows/pi-runtime.yml/badge.svg?branch=main" alt="Pi runtime CI"></a>
+    <a href="https://github.com/radicalrad/CyberStrikeAI/actions/workflows/deep-assessments.yml"><img src="https://github.com/radicalrad/CyberStrikeAI/actions/workflows/deep-assessments.yml/badge.svg?branch=main" alt="Deep assessments CI"></a>
+    <a href="https://github.com/radicalrad/CyberStrikeAI/actions/workflows/frontend-build.yml"><img src="https://github.com/radicalrad/CyberStrikeAI/actions/workflows/frontend-build.yml/badge.svg?branch=main" alt="Frontend build CI"></a>
+    <a href="https://github.com/radicalrad/CyberStrikeAI/actions/workflows/self-update.yml"><img src="https://github.com/radicalrad/CyberStrikeAI/actions/workflows/self-update.yml/badge.svg?branch=main" alt="Self-update CI"></a>
   </p>
 </div>
 
 CyberStrikeAI is an open-source cybersecurity agent workbench built with **Go + Pi** (Go backend + React / Semi Design frontend). It unifies interactive security chat, goal-driven **Deep Assessments**, and list-driven **Batch Tasks**, enabling security agents to orchestrate tools and record structured execution evidence.
 
-> This repository ([Sycun/CyberStrikeAI](https://github.com/Sycun/CyberStrikeAI)) is forked from the original open-source [AIPentest/CyberStrikeAI](https://github.com/AIPentest/CyberStrikeAI) repository with its full commit history, copyright notices, and [Apache-2.0 License](LICENSE) preserved. Following the upstream project's transition to closed source, this repository is independently maintained and developed as an open-source branch by **[Sycun](https://github.com/Sycun)**, former core maintainer of the official project.
 >
 > **[radicalrad/CyberStrikeAI](https://github.com/radicalrad/CyberStrikeAI)** is a community fork of [Sycun/CyberStrikeAI](https://github.com/Sycun/CyberStrikeAI) that extends the upstream project with:
 > - **English-first translation** of the application source, prompts, documentation, UI, and agent skills, while preserving the existing localization catalogs and upstream commit history.
