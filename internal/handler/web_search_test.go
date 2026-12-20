@@ -4,6 +4,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -55,8 +56,12 @@ func TestWebSearchSettingsPersistenceAndSecrets(t *testing.T) {
 	if yaml.Unmarshal(raw, &saved) != nil || saved.WebSearch.BraveAPIKey != "fixture-secret" || !strings.Contains(string(raw), "custom_section: keep-me") {
 		t.Fatal("persistence lost fields")
 	}
-	info, _ := os.Stat(path)
-	if info.Mode().Perm() != 0600 {
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatalf("stat config file: %v", err)
+	}
+	// Windows does not represent POSIX file modes; secret files rely on inherited ACLs there.
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0600 {
 		t.Fatal("secret file permissions")
 	}
 	call("PUT", "/search", `{"enabled":true,"provider":"brave","clear_keys":["brave"]}`, 400)

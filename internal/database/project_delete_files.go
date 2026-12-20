@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"time"
@@ -37,22 +38,56 @@ func validateDeletionSegment(id string) error {
 	return nil
 }
 
+// normalizeCleanupPath accepts both "/" (database relative_path values) and
+// native separators, validating a safe relative path before returning the
+// platform-native form used by os.Root in the cleanup manifest.
+func normalizeCleanupPath(raw string) (string, error) {
+	if raw == "" || strings.ContainsRune(raw, '\x00') {
+		return "", fmt.Errorf("invalid project cleanup path %q", raw)
+	}
+	slash := strings.ReplaceAll(raw, `\`, "/")
+	if strings.HasPrefix(slash, "/") || (len(slash) >= 2 && slash[1] == ':') {
+		return "", fmt.Errorf("invalid project cleanup path %q", raw)
+	}
+	cleaned := path.Clean(slash)
+	if cleaned == "." || cleaned != slash {
+		return "", fmt.Errorf("invalid project cleanup path %q", raw)
+	}
+	for _, segment := range strings.Split(cleaned, "/") {
+		if segment == "" || segment == "." || segment == ".." || strings.ContainsAny(segment, `:\`) {
+			return "", fmt.Errorf("invalid project cleanup path %q", raw)
+		}
+	}
+	local := filepath.FromSlash(cleaned)
+	if !filepath.IsLocal(local) || local == "." {
+		return "", fmt.Errorf("invalid project cleanup path %q", raw)
+	}
+	return local, nil
+}
+
 func (plan *projectCleanup) add(root string, directories, files []string) error {
 	if root == "" || len(directories)+len(files) == 0 {
 		return nil
 	}
-	for _, paths := range [][]string{directories, files} {
-		for _, path := range paths {
-			if !filepath.IsLocal(path) || path == "." || filepath.Clean(path) != path {
-				return fmt.Errorf("invalid project cleanup path %q", path)
+	cleanDirectories := make([]string, 0, len(directories))
+	cleanFiles := make([]string, 0, len(files))
+	for _, group := range []struct {
+		input []string
+		out   *[]string
+	}{{directories, &cleanDirectories}, {files, &cleanFiles}} {
+		for _, entry := range group.input {
+			cleaned, err := normalizeCleanupPath(entry)
+			if err != nil {
+				return err
 			}
+			*group.out = append(*group.out, cleaned)
 		}
 	}
 	abs, err := filepath.Abs(root)
 	if err != nil {
 		return err
 	}
-	plan.Roots = append(plan.Roots, deletionRoot{abs, directories, files})
+	plan.Roots = append(plan.Roots, deletionRoot{abs, cleanDirectories, cleanFiles})
 	return nil
 }
 
@@ -330,7 +365,13 @@ func (plan projectCleanup) run() error {
 	} else if err != nil {
 		return err
 	}
-	u := url.URL{Scheme: "file", Path: plan.KnowledgeDB, RawQuery: "mode=rw&_busy_timeout=5000"}
+	slashed := filepath.ToSlash(plan.KnowledgeDB)
+	if !strings.HasPrefix(slashed, "/") {
+		// Windows absolute paths (C:/...) need a leading slash so the SQLite
+		// file URI has an empty authority instead of interpreting C: as a host.
+		slashed = "/" + slashed
+	}
+	u := url.URL{Scheme: "file", Path: slashed, RawQuery: "mode=rw&_busy_timeout=5000"}
 	conn, err := sql.Open("sqlite3", u.String())
 	if err != nil {
 		return err

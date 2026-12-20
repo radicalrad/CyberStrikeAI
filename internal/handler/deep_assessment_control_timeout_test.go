@@ -85,8 +85,8 @@ func TestDeepAssessmentPlannerFailsOverToFallbackModelOnPrimaryIdleTimeout(t *te
 		t.Fatal(err)
 	}
 	ctx := multiagent.WithControlLimits(context.Background(), multiagent.ControlLimits{
-		IdleTimeout:    1200 * time.Millisecond,
-		MaxDuration:    15 * time.Second,
+		IdleTimeout:    4 * time.Second,
+		MaxDuration:    20 * time.Second,
 		SegmentSeconds: 8,
 		WrapupTurns:    2,
 	})

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"cyberstrike-ai/internal/agentruntime"
@@ -125,6 +126,23 @@ func TestProjectDeletionOwnership(t *testing.T) {
 	for _, file := range kept {
 		if _, err := os.Stat(filepath.Join(root, file)); err != nil {
 			t.Errorf("lost %s: %v", file, err)
+		}
+	}
+}
+
+func TestNormalizeCleanupPath(t *testing.T) {
+	for _, raw := range []string{"shared/one.txt", `shared\one.txt`, "date/chat/file name.txt"} {
+		got, err := normalizeCleanupPath(raw)
+		if err != nil {
+			t.Fatalf("normalizeCleanupPath(%q): %v", raw, err)
+		}
+		if got != filepath.FromSlash(strings.ReplaceAll(raw, `\`, "/")) {
+			t.Fatalf("normalizeCleanupPath(%q) = %q", raw, got)
+		}
+	}
+	for _, raw := range []string{"", ".", "..", "../escape", "a/../b", "/absolute", `\absolute`, `C:\escape`, "a//b", "a/./b", "a/\x00b"} {
+		if got, err := normalizeCleanupPath(raw); err == nil {
+			t.Fatalf("normalizeCleanupPath(%q) unexpectedly accepted as %q", raw, got)
 		}
 	}
 }
