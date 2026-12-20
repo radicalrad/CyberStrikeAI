@@ -17,6 +17,7 @@ import (
 )
 
 func (h *AgentHandler) DeepAssessmentGraph(c *gin.Context) {
+	h.syncPurpleTeamConfig()
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "80"))
 	offset, _ := strconv.Atoi(c.Query("offset"))
 	session, _ := security.CurrentSession(c)
@@ -40,6 +41,7 @@ func (h *AgentHandler) DeepAssessmentGraph(c *gin.Context) {
 	c.JSON(200, graph)
 }
 func (h *AgentHandler) DeepAssessmentNode(c *gin.Context) {
+	h.syncPurpleTeamConfig()
 	if id := c.Query("node_id"); strings.HasPrefix(id, "finding:") {
 		session, _ := security.CurrentSession(c)
 		if !security.SessionHasPermission(c, "vulnerability:read") || !h.db.UserCanAccessResource(session.UserID, session.ScopeFor("vulnerability:read"), "vulnerability", findingNodeID(id)) {
@@ -64,6 +66,9 @@ func (h *AgentHandler) DeepAssessmentNode(c *gin.Context) {
 	}
 	for key, value := range links {
 		node[key] = value
+	}
+	if detail, detailErr := h.deepAssessments.Store.TelemetryNodeDetail(c.Param("id"), c.Query("node_id")); detailErr == nil && detail != nil {
+		node["telemetry"] = detail
 	}
 	c.JSON(200, node)
 }

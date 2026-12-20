@@ -22,6 +22,7 @@ import (
 
 type Config struct {
 	Operations   OperationsConfig      `yaml:"operations,omitempty" json:"operations"`
+	PurpleTeam   PurpleTeamConfig      `yaml:"purple_team,omitempty" json:"purple_team"`
 	WebSearch    WebSearchConfig       `yaml:"web_search,omitempty" json:"-"`
 	Plugins      PluginsConfig         `yaml:"plugins,omitempty" json:"-"`
 	Proxy        ProxyConfig           `yaml:"proxy,omitempty" json:"proxy"`
@@ -1692,6 +1693,10 @@ func Load(path string) (*Config, error) {
 		return nil, fmt.Errorf("failed to parse config file: %w", err)
 	}
 	applyDefaultProjectConfig(data, &cfg)
+	cfg.PurpleTeam = cfg.PurpleTeam.Normalize()
+	if err := cfg.PurpleTeam.Validate(); err != nil {
+		return nil, err
+	}
 	if err := cfg.Proxy.Validate(); err != nil {
 		return nil, err
 	}
@@ -2505,6 +2510,7 @@ func Default() *Config {
 			Tools:    []ToolConfig{}, // Tool configuration should be loaded from config.yaml or the tools/ directory
 			ToolsDir: "tools",        // Default tools directory
 		},
+		PurpleTeam: PurpleTeamConfig{}.Normalize(),
 		Database: DatabaseConfig{
 			Path:            "data/conversations.db",
 			KnowledgeDBPath: "data/knowledge.db", // Default knowledge base database path

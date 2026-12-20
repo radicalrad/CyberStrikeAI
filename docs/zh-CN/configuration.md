@@ -296,6 +296,31 @@ project:
 
 `robots` 支持个人微信 iLink、企业微信、钉钉、飞书、Telegram、Slack、Discord、QQ。详细配置步骤见 [机器人使用说明](robot.md)。
 
+## 紫队遥测关联（可选）
+
+`purple_team` 配置段为深度测评启用可选的 SIEM/EDR/WAF Webhook 关联能力，默认关闭。
+
+```yaml
+purple_team:
+  enabled: false
+  retention_days: 30
+  correlation_grace_seconds: 120
+  clock_skew_seconds: 60
+  max_events_per_assessment: 5000
+  webhook_max_body_bytes: 262144
+  webhook_rate_limit_per_minute: 120
+```
+
+- `enabled`：全局开关；关闭时禁用来源管理、Webhook 接收和探索图遥测叠加显示。
+- `retention_days`：标准化告警事件保留天数（1–365）。
+- `correlation_grace_seconds`：执行结束后的等待窗口，超过该窗口且声明了覆盖范围才可将无告警技术判定为 `missed`。
+- `clock_skew_seconds`：告警时间与执行时间之间允许的时钟偏差。
+- `max_events_per_assessment`：单次测评保存的事件上限，超出后新事件返回 HTTP 429。
+- `webhook_max_body_bytes`：入站 Webhook 请求体上限（1 KiB–2 MiB）。
+- `webhook_rate_limit_per_minute`：每个 IP 每分钟的 Webhook 请求上限。
+
+单个测评的来源管理、覆盖范围声明和通用 Webhook 信封格式见 [紫队控制有效性与 ATT&CK 遥测关联](purple-team-control-efficacy.md)。
+
 ## 配置修改建议
 
 - 先在测试环境验证模型、MCP、知识库和高风险工具。

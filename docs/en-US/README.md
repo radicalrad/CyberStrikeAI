@@ -23,6 +23,7 @@
 - [HTTP Test Tool Proxy Pool](http-proxy-pool.md)
 - [Asset Management](asset-management.md) · [Knowledge Base](knowledge-base.md) · [Robot / Chatbot](robot.md) · [Vision](VISION.md)
 - [WebShell](webshell.md) · [C2](c2.md) · [MCP Federation](mcp-federation.md)
+- [Purple-Team Control Efficacy and ATT&CK Telemetry](purple-team-control-efficacy.md)
 
 ## Operations and reference
 

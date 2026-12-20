@@ -51,6 +51,22 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 		"description": "false shows only unarchived vulnerabilities, true shows only archived vulnerabilities, and all shows all.",
 		"schema":      map[string]interface{}{"type": "string", "enum": []string{"false", "true", "all"}, "default": "false"},
 	}
+	deepAssessmentIDParameter := map[string]interface{}{
+		"name": "id", "in": "path", "required": true, "description": "Deep assessment ID",
+		"schema": map[string]interface{}{"type": "string"},
+	}
+	telemetrySourceIDParameter := map[string]interface{}{
+		"name": "sourceId", "in": "path", "required": true, "description": "Telemetry webhook source ID",
+		"schema": map[string]interface{}{"type": "string"},
+	}
+	telemetryEventIDParameter := map[string]interface{}{
+		"name": "eventId", "in": "path", "required": true, "description": "Telemetry alert event ID",
+		"schema": map[string]interface{}{"type": "string"},
+	}
+	telemetryLinkIDParameter := map[string]interface{}{
+		"name": "linkId", "in": "path", "required": true, "description": "Telemetry alert link ID",
+		"schema": map[string]interface{}{"type": "string"},
+	}
 
 	spec := map[string]interface{}{
 		"openapi": "3.0.0",
@@ -1110,6 +1126,197 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 							"description": "JSON-RPC version",
 							"example":     "2.0",
 						},
+					},
+				},
+				"DeepAssessmentTelemetryTechnique": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"id":      map[string]interface{}{"type": "string", "description": "Validated MITRE ATT&CK Enterprise technique ID", "example": "T1046"},
+						"title":   map[string]interface{}{"type": "string", "description": "Technique title from the embedded ATT&CK catalog"},
+						"tactics": map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}},
+					},
+				},
+				"DeepAssessmentTelemetryCoverage": map[string]interface{}{
+					"type":        "object",
+					"description": "Explicit source coverage declaration. Absence of coverage never implies a missed alert.",
+					"properties": map[string]interface{}{
+						"mode":      map[string]interface{}{"type": "string", "enum": []string{"all", "assets"}, "default": "assets"},
+						"asset_ids": map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}},
+					},
+				},
+				"DeepAssessmentTelemetrySourceInput": map[string]interface{}{
+					"type":     "object",
+					"required": []string{"name", "kind"},
+					"properties": map[string]interface{}{
+						"name":     map[string]interface{}{"type": "string"},
+						"kind":     map[string]interface{}{"type": "string", "enum": []string{"siem", "edr", "waf"}},
+						"adapter":  map[string]interface{}{"type": "string", "default": "generic"},
+						"enabled":  map[string]interface{}{"type": "boolean", "default": true},
+						"coverage": map[string]interface{}{"$ref": "#/components/schemas/DeepAssessmentTelemetryCoverage"},
+						"mapping": map[string]interface{}{
+							"type": "object",
+							"properties": map[string]interface{}{
+								"rule_techniques":    map[string]interface{}{"type": "object", "additionalProperties": map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}}},
+								"default_techniques": map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}},
+							},
+						},
+					},
+				},
+				"DeepAssessmentTelemetrySource": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"id":            map[string]interface{}{"type": "string"},
+						"task_id":       map[string]interface{}{"type": "string"},
+						"kind":          map[string]interface{}{"type": "string", "enum": []string{"siem", "edr", "waf"}},
+						"adapter":       map[string]interface{}{"type": "string"},
+						"name":          map[string]interface{}{"type": "string"},
+						"enabled":       map[string]interface{}{"type": "boolean"},
+						"coverage":      map[string]interface{}{"$ref": "#/components/schemas/DeepAssessmentTelemetryCoverage"},
+						"mapping":       map[string]interface{}{"type": "object"},
+						"created_by":    map[string]interface{}{"type": "string"},
+						"created_at":    map[string]interface{}{"type": "string", "format": "date-time"},
+						"updated_at":    map[string]interface{}{"type": "string", "format": "date-time"},
+						"last_event_at": map[string]interface{}{"type": "string", "format": "date-time"},
+						"last_error":    map[string]interface{}{"type": "string"},
+					},
+				},
+				"DeepAssessmentTelemetrySourceCredentials": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"source":         map[string]interface{}{"$ref": "#/components/schemas/DeepAssessmentTelemetrySource"},
+						"token":          map[string]interface{}{"type": "string", "description": "One-time bearer token; not returned again"},
+						"signing_secret": map[string]interface{}{"type": "string", "description": "One-time HMAC signing secret; not returned again"},
+						"webhook_path":   map[string]interface{}{"type": "string"},
+					},
+				},
+				"DeepAssessmentTelemetrySummary": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"enabled":               map[string]interface{}{"type": "boolean"},
+						"sources":               map[string]interface{}{"type": "array", "items": map[string]interface{}{"$ref": "#/components/schemas/DeepAssessmentTelemetrySource"}},
+						"source_count":          map[string]interface{}{"type": "integer"},
+						"enabled_source_count":  map[string]interface{}{"type": "integer"},
+						"event_count":           map[string]interface{}{"type": "integer"},
+						"unmatched_event_count": map[string]interface{}{"type": "integer"},
+						"observation_count":     map[string]interface{}{"type": "integer"},
+						"link_count":            map[string]interface{}{"type": "integer"},
+						"status_counts":         map[string]interface{}{"type": "object", "additionalProperties": map[string]interface{}{"type": "integer"}},
+						"coverage":              map[string]interface{}{"type": "array", "items": map[string]interface{}{"$ref": "#/components/schemas/DeepAssessmentTelemetryCoverageRow"}},
+					},
+				},
+				"DeepAssessmentTelemetryEvent": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"id":          map[string]interface{}{"type": "string"},
+						"task_id":     map[string]interface{}{"type": "string"},
+						"source_id":   map[string]interface{}{"type": "string"},
+						"source_name": map[string]interface{}{"type": "string"},
+						"source_kind": map[string]interface{}{"type": "string"},
+						"external_id": map[string]interface{}{"type": "string"},
+						"status":      map[string]interface{}{"type": "string", "enum": []string{"fired", "resolved", "suppressed"}},
+						"disposition": map[string]interface{}{"type": "string", "enum": []string{"blocked", "detected", "allowed", "unknown"}},
+						"severity":    map[string]interface{}{"type": "string"},
+						"rule_id":     map[string]interface{}{"type": "string"},
+						"rule_name":   map[string]interface{}{"type": "string"},
+						"techniques":  map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}},
+						"observables": map[string]interface{}{"type": "object"},
+						"message":     map[string]interface{}{"type": "string", "description": "Redacted alert message"},
+						"fired_at":    map[string]interface{}{"type": "string", "format": "date-time"},
+						"received_at": map[string]interface{}{"type": "string", "format": "date-time"},
+						"raw_sha256":  map[string]interface{}{"type": "string"},
+						"raw_bytes":   map[string]interface{}{"type": "integer"},
+						"link_count":  map[string]interface{}{"type": "integer"},
+					},
+				},
+				"DeepAssessmentTelemetryEventPage": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"events":      map[string]interface{}{"type": "array", "items": map[string]interface{}{"$ref": "#/components/schemas/DeepAssessmentTelemetryEvent"}},
+						"next_offset": map[string]interface{}{"type": "integer"},
+						"has_more":    map[string]interface{}{"type": "boolean"},
+					},
+				},
+				"DeepAssessmentTelemetryObservation": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"id":             map[string]interface{}{"type": "string"},
+						"step_id":        map[string]interface{}{"type": "string"},
+						"call_id":        map[string]interface{}{"type": "string"},
+						"technique_id":   map[string]interface{}{"type": "string"},
+						"provenance":     map[string]interface{}{"type": "string", "enum": []string{"rule", "agent", "manual", "alert"}},
+						"confidence":     map[string]interface{}{"type": "number"},
+						"started_at":     map[string]interface{}{"type": "string", "format": "date-time"},
+						"finished_at":    map[string]interface{}{"type": "string", "format": "date-time"},
+						"technique":      map[string]interface{}{"$ref": "#/components/schemas/DeepAssessmentTelemetryTechnique"},
+						"alert_status":   map[string]interface{}{"type": "string", "enum": []string{"not_monitored", "pending", "fired", "missed", "suppressed", "partial"}},
+						"dwell_delta_ms": map[string]interface{}{"type": "integer", "description": "First linked fired/resolved alert time minus observation start time in milliseconds"},
+						"disposition":    map[string]interface{}{"type": "string", "enum": []string{"blocked", "detected", "allowed", "unknown"}},
+					},
+				},
+				"DeepAssessmentTelemetryObservationPage": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"observations": map[string]interface{}{"type": "array", "items": map[string]interface{}{"$ref": "#/components/schemas/DeepAssessmentTelemetryObservation"}},
+						"next_offset":  map[string]interface{}{"type": "integer"},
+						"has_more":     map[string]interface{}{"type": "boolean"},
+					},
+				},
+				"DeepAssessmentTelemetryCoverageRow": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"technique":      map[string]interface{}{"$ref": "#/components/schemas/DeepAssessmentTelemetryTechnique"},
+						"alert_status":   map[string]interface{}{"type": "string", "enum": []string{"not_monitored", "pending", "fired", "missed", "suppressed", "partial"}},
+						"count":          map[string]interface{}{"type": "integer"},
+						"dwell_delta_ms": map[string]interface{}{"type": "integer"},
+						"disposition":    map[string]interface{}{"type": "string", "enum": []string{"blocked", "detected", "allowed", "unknown"}},
+						"status_counts":  map[string]interface{}{"type": "object", "additionalProperties": map[string]interface{}{"type": "integer"}},
+					},
+				},
+				"DeepAssessmentTelemetryCoverageReport": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"enabled":          map[string]interface{}{"type": "boolean"},
+						"generated_at":     map[string]interface{}{"type": "string", "format": "date-time"},
+						"status_counts":    map[string]interface{}{"type": "object", "additionalProperties": map[string]interface{}{"type": "integer"}},
+						"coverage":         map[string]interface{}{"type": "array", "items": map[string]interface{}{"$ref": "#/components/schemas/DeepAssessmentTelemetryCoverageRow"}},
+						"statuses":         map[string]interface{}{"type": "object", "additionalProperties": map[string]interface{}{"type": "integer"}},
+						"unmatched_count":  map[string]interface{}{"type": "integer"},
+						"source_count":     map[string]interface{}{"type": "integer"},
+						"dwell_average_ms": map[string]interface{}{"type": "integer"},
+						"dwell_samples":    map[string]interface{}{"type": "integer"},
+					},
+				},
+				"DeepAssessmentTelemetryWebhookEnvelope": map[string]interface{}{
+					"type":        "object",
+					"description": "Generic normalized SIEM/EDR/WAF alert envelope. Unknown fields are rejected and raw payloads are not stored.",
+					"required":    []string{"status", "fired_at"},
+					"properties": map[string]interface{}{
+						"external_id": map[string]interface{}{"type": "string", "description": "Provider alert ID; idempotent updates within a source"},
+						"status":      map[string]interface{}{"type": "string", "enum": []string{"fired", "resolved", "suppressed"}},
+						"disposition": map[string]interface{}{"type": "string", "enum": []string{"blocked", "detected", "allowed", "unknown"}, "default": "unknown"},
+						"severity":    map[string]interface{}{"type": "string"},
+						"rule": map[string]interface{}{
+							"type": "object",
+							"properties": map[string]interface{}{
+								"id":   map[string]interface{}{"type": "string"},
+								"name": map[string]interface{}{"type": "string"},
+							},
+						},
+						"techniques": map[string]interface{}{"type": "array", "maxItems": 32, "items": map[string]interface{}{"type": "string"}, "description": "Validated MITRE ATT&CK Enterprise technique IDs"},
+						"observables": map[string]interface{}{
+							"type": "object",
+							"properties": map[string]interface{}{
+								"asset_id": map[string]interface{}{"type": "string"},
+								"host":     map[string]interface{}{"type": "string"},
+								"ip":       map[string]interface{}{"type": "string"},
+								"url":      map[string]interface{}{"type": "string"},
+								"path":     map[string]interface{}{"type": "string"},
+								"user":     map[string]interface{}{"type": "string"},
+								"process":  map[string]interface{}{"type": "string"},
+							},
+						},
+						"message":  map[string]interface{}{"type": "string", "maxLength": 4000},
+						"fired_at": map[string]interface{}{"type": "string", "format": "date-time"},
 					},
 				},
 			},
@@ -6839,6 +7046,334 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 						"202": map[string]interface{}{"description": "Job accepted; returns job_id; poll progress and results via GET /api/system/update/job"},
 						"400": map[string]interface{}{"description": "Invalid rollback target or startup mode does not support automatic restart"},
 						"409": map[string]interface{}{"description": "A job is already running or the deployment is currently containerized"},
+					},
+				},
+			},
+
+			// ==================== Deep Assessment Purple-Team Telemetry ====================
+			"/api/deep-assessments/{id}/telemetry": map[string]interface{}{
+				"get": map[string]interface{}{
+					"tags":        []string{"Monitoring"},
+					"summary":     "Get Deep Assessment telemetry summary",
+					"description": "Feature status, configured telemetry sources, coverage status, counts, and observation/event totals. Purple-team correlation is disabled by default.",
+					"operationId": "getDeepAssessmentTelemetry",
+					"parameters":  []map[string]interface{}{deepAssessmentIDParameter},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Telemetry summary",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/DeepAssessmentTelemetrySummary"}},
+							},
+						},
+						"403": map[string]interface{}{"description": "Forbidden"},
+						"404": map[string]interface{}{"description": "Not found"},
+					},
+				},
+			},
+			"/api/deep-assessments/{id}/telemetry/sources": map[string]interface{}{
+				"get": map[string]interface{}{
+					"tags":        []string{"Monitoring"},
+					"summary":     "List Deep Assessment telemetry sources",
+					"operationId": "listDeepAssessmentTelemetrySources",
+					"parameters":  []map[string]interface{}{deepAssessmentIDParameter},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Feature status and telemetry sources",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{
+									"schema": map[string]interface{}{
+										"type": "object",
+										"properties": map[string]interface{}{
+											"enabled": map[string]interface{}{"type": "boolean"},
+											"sources": map[string]interface{}{"type": "array", "items": map[string]interface{}{"$ref": "#/components/schemas/DeepAssessmentTelemetrySource"}},
+										},
+									},
+								},
+							},
+						},
+						"403": map[string]interface{}{"description": "Forbidden"},
+					},
+				},
+				"post": map[string]interface{}{
+					"tags":        []string{"Monitoring"},
+					"summary":     "Create Deep Assessment telemetry source",
+					"description": "Creates a per-assessment webhook source. The bearer token and signing secret are returned only once. Requires purple_team.enabled and assessments:write.",
+					"operationId": "createDeepAssessmentTelemetrySource",
+					"parameters":  []map[string]interface{}{deepAssessmentIDParameter},
+					"requestBody": map[string]interface{}{
+						"required": true,
+						"content": map[string]interface{}{
+							"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/DeepAssessmentTelemetrySourceInput"}},
+						},
+					},
+					"responses": map[string]interface{}{
+						"201": map[string]interface{}{
+							"description": "Source created with one-time credentials",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/DeepAssessmentTelemetrySourceCredentials"}},
+							},
+						},
+						"400": map[string]interface{}{"description": "Bad request parameters"},
+						"403": map[string]interface{}{"description": "Forbidden or feature disabled"},
+					},
+				},
+			},
+			"/api/deep-assessments/{id}/telemetry/sources/{sourceId}": map[string]interface{}{
+				"put": map[string]interface{}{
+					"tags":        []string{"Monitoring"},
+					"summary":     "Update Deep Assessment telemetry source",
+					"operationId": "updateDeepAssessmentTelemetrySource",
+					"parameters":  []map[string]interface{}{deepAssessmentIDParameter, telemetrySourceIDParameter},
+					"requestBody": map[string]interface{}{
+						"required": true,
+						"content": map[string]interface{}{
+							"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/DeepAssessmentTelemetrySourceInput"}},
+						},
+					},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Source updated",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{
+									"schema": map[string]interface{}{
+										"type":       "object",
+										"properties": map[string]interface{}{"source": map[string]interface{}{"$ref": "#/components/schemas/DeepAssessmentTelemetrySource"}},
+									},
+								},
+							},
+						},
+						"400": map[string]interface{}{"description": "Bad request parameters"},
+						"404": map[string]interface{}{"description": "Not found"},
+					},
+				},
+				"delete": map[string]interface{}{
+					"tags":        []string{"Monitoring"},
+					"summary":     "Delete Deep Assessment telemetry source",
+					"operationId": "deleteDeepAssessmentTelemetrySource",
+					"parameters":  []map[string]interface{}{deepAssessmentIDParameter, telemetrySourceIDParameter},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{"description": "Deleted successfully"},
+						"404": map[string]interface{}{"description": "Not found"},
+					},
+				},
+			},
+			"/api/deep-assessments/{id}/telemetry/sources/{sourceId}/rotate": map[string]interface{}{
+				"post": map[string]interface{}{
+					"tags":        []string{"Monitoring"},
+					"summary":     "Rotate Deep Assessment telemetry source credentials",
+					"operationId": "rotateDeepAssessmentTelemetrySource",
+					"parameters":  []map[string]interface{}{deepAssessmentIDParameter, telemetrySourceIDParameter},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Rotated credentials returned once",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/DeepAssessmentTelemetrySourceCredentials"}},
+							},
+						},
+						"404": map[string]interface{}{"description": "Not found"},
+					},
+				},
+			},
+			"/api/deep-assessments/{id}/telemetry/sources/{sourceId}/test": map[string]interface{}{
+				"post": map[string]interface{}{
+					"tags":        []string{"Monitoring"},
+					"summary":     "Validate a local telemetry sample",
+					"description": "Validates a sample envelope against the source configuration locally; no outbound request is made and no event is stored.",
+					"operationId": "testDeepAssessmentTelemetrySource",
+					"parameters":  []map[string]interface{}{deepAssessmentIDParameter, telemetrySourceIDParameter},
+					"requestBody": map[string]interface{}{
+						"required": false,
+						"content": map[string]interface{}{
+							"application/json": map[string]interface{}{
+								"schema": map[string]interface{}{
+									"type": "object",
+									"properties": map[string]interface{}{
+										"sample": map[string]interface{}{"$ref": "#/components/schemas/DeepAssessmentTelemetryWebhookEnvelope"},
+									},
+								},
+							},
+						},
+					},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{"description": "Sample validated locally; response includes accepted headers and note"},
+						"400": map[string]interface{}{"description": "Invalid sample"},
+						"404": map[string]interface{}{"description": "Source not found"},
+					},
+				},
+			},
+			"/api/deep-assessments/{id}/telemetry/events": map[string]interface{}{
+				"get": map[string]interface{}{
+					"tags":        []string{"Monitoring"},
+					"summary":     "List Deep Assessment telemetry events",
+					"operationId": "listDeepAssessmentTelemetryEvents",
+					"parameters": []map[string]interface{}{
+						deepAssessmentIDParameter,
+						map[string]interface{}{"name": "unmatched", "in": "query", "required": false, "description": "true returns only alerts not linked to a technique observation", "schema": map[string]interface{}{"type": "string", "enum": []string{"true", "false", "1", "0"}}},
+						map[string]interface{}{"name": "status", "in": "query", "required": false, "schema": map[string]interface{}{"type": "string", "enum": []string{"fired", "resolved", "suppressed"}}},
+						map[string]interface{}{"name": "source_id", "in": "query", "required": false, "schema": map[string]interface{}{"type": "string"}},
+						map[string]interface{}{"name": "technique", "in": "query", "required": false, "schema": map[string]interface{}{"type": "string"}},
+						map[string]interface{}{"name": "offset", "in": "query", "required": false, "schema": map[string]interface{}{"type": "integer"}},
+						map[string]interface{}{"name": "limit", "in": "query", "required": false, "schema": map[string]interface{}{"type": "integer", "maximum": 100}},
+					},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Paginated telemetry alerts",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/DeepAssessmentTelemetryEventPage"}},
+							},
+						},
+						"403": map[string]interface{}{"description": "Forbidden"},
+					},
+				},
+			},
+			"/api/deep-assessments/{id}/telemetry/observations": map[string]interface{}{
+				"get": map[string]interface{}{
+					"tags":        []string{"Monitoring"},
+					"summary":     "List Deep Assessment technique observations",
+					"operationId": "listDeepAssessmentTelemetryObservations",
+					"parameters": []map[string]interface{}{
+						deepAssessmentIDParameter,
+						map[string]interface{}{"name": "offset", "in": "query", "required": false, "schema": map[string]interface{}{"type": "integer"}},
+						map[string]interface{}{"name": "limit", "in": "query", "required": false, "schema": map[string]interface{}{"type": "integer", "maximum": 100}},
+					},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Paginated validated technique observations",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/DeepAssessmentTelemetryObservationPage"}},
+							},
+						},
+						"403": map[string]interface{}{"description": "Forbidden"},
+					},
+				},
+				"post": map[string]interface{}{
+					"tags":        []string{"Monitoring"},
+					"summary":     "Add manual technique observation",
+					"description": "Adds a manual MITRE ATT&CK technique observation bound to an assessment intent and tool receipt. The technique ID must exist in the embedded ATT&CK Enterprise catalog.",
+					"operationId": "createDeepAssessmentTelemetryObservation",
+					"parameters":  []map[string]interface{}{deepAssessmentIDParameter},
+					"requestBody": map[string]interface{}{
+						"required": true,
+						"content": map[string]interface{}{
+							"application/json": map[string]interface{}{
+								"schema": map[string]interface{}{
+									"type":     "object",
+									"required": []string{"step_id", "call_id", "technique_id"},
+									"properties": map[string]interface{}{
+										"step_id":      map[string]interface{}{"type": "string"},
+										"call_id":      map[string]interface{}{"type": "string"},
+										"technique_id": map[string]interface{}{"type": "string", "example": "T1046"},
+									},
+								},
+							},
+						},
+					},
+					"responses": map[string]interface{}{
+						"201": map[string]interface{}{
+							"description": "Observation created",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{
+									"schema": map[string]interface{}{
+										"type": "object",
+										"properties": map[string]interface{}{
+											"observation": map[string]interface{}{"$ref": "#/components/schemas/DeepAssessmentTelemetryObservation"},
+										},
+									},
+								},
+							},
+						},
+						"400": map[string]interface{}{"description": "Invalid technique or receipt scope"},
+						"403": map[string]interface{}{"description": "Forbidden or feature disabled"},
+					},
+				},
+			},
+			"/api/deep-assessments/{id}/telemetry/coverage": map[string]interface{}{
+				"get": map[string]interface{}{
+					"tags":        []string{"Monitoring"},
+					"summary":     "Get Deep Assessment ATT&CK coverage report",
+					"operationId": "getDeepAssessmentTelemetryCoverage",
+					"parameters":  []map[string]interface{}{deepAssessmentIDParameter},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Coverage matrix, status counts, unmatched alert count, and dwell summary",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/DeepAssessmentTelemetryCoverageReport"}},
+							},
+						},
+						"403": map[string]interface{}{"description": "Forbidden"},
+					},
+				},
+			},
+			"/api/deep-assessments/{id}/telemetry/events/{eventId}/link": map[string]interface{}{
+				"post": map[string]interface{}{
+					"tags":        []string{"Monitoring"},
+					"summary":     "Manually correlate a telemetry alert with an observation",
+					"description": "Links an alert to an existing observation_id or to a newly created manual observation specified by step_id, call_id, and technique_id. The manual link is audited.",
+					"operationId": "linkDeepAssessmentTelemetryEvent",
+					"parameters":  []map[string]interface{}{deepAssessmentIDParameter, telemetryEventIDParameter},
+					"requestBody": map[string]interface{}{
+						"required": true,
+						"content": map[string]interface{}{
+							"application/json": map[string]interface{}{
+								"schema": map[string]interface{}{
+									"type": "object",
+									"properties": map[string]interface{}{
+										"observation_id": map[string]interface{}{"type": "string"},
+										"step_id":        map[string]interface{}{"type": "string"},
+										"call_id":        map[string]interface{}{"type": "string"},
+										"technique_id":   map[string]interface{}{"type": "string"},
+									},
+								},
+							},
+						},
+					},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{"description": "Alert linked; response includes link and any newly created observation"},
+						"400": map[string]interface{}{"description": "Bad request parameters"},
+						"404": map[string]interface{}{"description": "Alert or observation not found"},
+					},
+				},
+			},
+			"/api/deep-assessments/{id}/telemetry/links/{linkId}": map[string]interface{}{
+				"delete": map[string]interface{}{
+					"tags":        []string{"Monitoring"},
+					"summary":     "Remove a manual telemetry alert link",
+					"operationId": "unlinkDeepAssessmentTelemetryEvent",
+					"parameters":  []map[string]interface{}{deepAssessmentIDParameter, telemetryLinkIDParameter},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{"description": "Link removed"},
+						"404": map[string]interface{}{"description": "Not found"},
+					},
+				},
+			},
+			"/api/webhooks/deep-assessments/{sourceId}": map[string]interface{}{
+				"post": map[string]interface{}{
+					"tags":        []string{"Monitoring"},
+					"summary":     "Ingest Deep Assessment telemetry webhook alert",
+					"description": "Public per-source webhook mounted outside user-session authentication. Requires Authorization: Bearer <token> or X-CSAI-Webhook-Token: <token>. Optional HMAC-SHA256 signature uses X-CSAI-Signature: sha256=<hex> over <X-CSAI-Timestamp>.<raw body> with a 300-second replay window. Requests are rate-limited and bodies are bounded by purple_team.webhook_max_body_bytes. Raw payloads are not retained; only normalized fields, redacted message text, a SHA-256 digest, and byte count are stored.",
+					"operationId": "ingestDeepAssessmentTelemetryWebhook",
+					"security":    []map[string]interface{}{},
+					"parameters": []map[string]interface{}{
+						telemetrySourceIDParameter,
+						map[string]interface{}{"name": "Authorization", "in": "header", "required": false, "description": "Bearer <token> (alternative to X-CSAI-Webhook-Token)", "schema": map[string]interface{}{"type": "string"}},
+						map[string]interface{}{"name": "X-CSAI-Webhook-Token", "in": "header", "required": false, "description": "Per-source webhook token", "schema": map[string]interface{}{"type": "string"}},
+						map[string]interface{}{"name": "X-CSAI-Timestamp", "in": "header", "required": false, "description": "Unix timestamp used with HMAC signing and replay protection", "schema": map[string]interface{}{"type": "string"}},
+						map[string]interface{}{"name": "X-CSAI-Signature", "in": "header", "required": false, "description": "sha256=<hex> HMAC-SHA256 over <timestamp>.<raw body>", "schema": map[string]interface{}{"type": "string"}},
+					},
+					"requestBody": map[string]interface{}{
+						"required": true,
+						"content": map[string]interface{}{
+							"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/DeepAssessmentTelemetryWebhookEnvelope"}},
+						},
+					},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{"description": "Alert accepted; returns event_id, status, and link count"},
+						"400": map[string]interface{}{"description": "Invalid webhook JSON envelope"},
+						"401": map[string]interface{}{"description": "Invalid webhook credentials"},
+						"404": map[string]interface{}{"description": "Feature disabled or source unavailable"},
+						"409": map[string]interface{}{"description": "Assessment is archived"},
+						"413": map[string]interface{}{"description": "Webhook payload is too large"},
+						"429": map[string]interface{}{"description": "Rate limit or assessment telemetry event limit reached"},
 					},
 				},
 			},

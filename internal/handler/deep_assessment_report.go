@@ -158,6 +158,61 @@ func (h *AgentHandler) appendCoverageLedgerReport(task string, b *strings.Builde
 	return nil
 }
 
+func (h *AgentHandler) appendControlEfficacyReport(c *gin.Context, t *deepassessment.Task, b *strings.Builder, labels *assessmentReportLabels) error {
+	cfg := h.syncPurpleTeamConfig()
+	if !cfg.Enabled {
+		return nil
+	}
+	report, err := h.deepAssessments.Store.TelemetryCoverage(t.ID)
+	if err != nil {
+		return err
+	}
+	if !report.Enabled || (len(report.Coverage) == 0 && report.UnmatchedCount == 0) {
+		return nil
+	}
+	b.WriteString(labels.controlEfficacy)
+	b.WriteString(labels.efficacyCaveat)
+	statusOrder := []string{
+		deepassessment.TelemetryStatusNotMonitored,
+		deepassessment.TelemetryStatusPending,
+		deepassessment.TelemetryStatusFired,
+		deepassessment.TelemetryStatusMissed,
+		deepassessment.TelemetryStatusSuppressed,
+		deepassessment.TelemetryStatusPartial,
+	}
+	counts := make([]any, 0, len(statusOrder))
+	for _, status := range statusOrder {
+		counts = append(counts, report.StatusCounts[status])
+	}
+	fmt.Fprintf(b, labels.efficacyStatusCounts, counts...)
+	for _, row := range report.Coverage {
+		title := strings.TrimSpace(row.Technique.Title)
+		if title == "" {
+			title = "-"
+		}
+		tactics := strings.Join(row.Technique.Tactics, ", ")
+		if tactics == "" {
+			tactics = "-"
+		}
+		status := strings.TrimSpace(row.AlertStatus)
+		if status == "" {
+			status = deepassessment.TelemetryStatusNotMonitored
+		}
+		dwell := "-"
+		if row.DwellDelta != nil {
+			dwell = fmt.Sprintf("%d ms", *row.DwellDelta)
+		}
+		disposition := strings.TrimSpace(row.Disposition)
+		if disposition == "" {
+			disposition = "-"
+		}
+		fmt.Fprintf(b, labels.efficacyRow, row.Technique.ID, title, tactics, status, row.Count, dwell, disposition)
+	}
+	fmt.Fprintf(b, labels.efficacyUnmatched, report.UnmatchedCount)
+	_ = c
+	return nil
+}
+
 func (h *AgentHandler) appendAssessmentCoverageReport(c *gin.Context, t *deepassessment.Task, b *strings.Builder, labels *assessmentReportLabels) error {
 	if !security.SessionHasPermission(c, "asset:read") {
 		return nil

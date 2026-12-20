@@ -675,6 +675,17 @@ web_search:
   deepseek_api_key: "" # DeepSeek standalone Search API key; does not reuse the conversation model key
   keenable_api_key: "" # Optional; when empty and provider=keenable, uses the key-free public endpoint (rate-limited by IP)
 
+# Optional purple-team control efficacy and ATT&CK telemetry correlation for deep assessments.
+# Disabled by default. When enabled, per-assessment SIEM/EDR/WAF webhook sources can be created.
+purple_team:
+  enabled: false
+  retention_days: 30 # Telemetry retention in days (1-365)
+  correlation_grace_seconds: 120 # Wait after an execution before evaluating missed alerts
+  clock_skew_seconds: 60 # Allowed provider/desktop clock skew for correlation
+  max_events_per_assessment: 5000 # Per-assessment stored webhook event limit
+  webhook_max_body_bytes: 262144 # Inbound webhook body cap (1 KiB-2 MiB)
+  webhook_rate_limit_per_minute: 120 # Per-IP webhook request cap per minute
+
 # Global capabilities: System Settings -> Global Capabilities; shared by all Agent modes, disabled by default.
 operations:
   fetch_enabled: false # web_fetch: public web page body and source snapshot

@@ -126,6 +126,31 @@ Common Web UI operations:
 | `c2.enabled` | reconciles C2 runtime | verify existing listeners/sessions manually |
 | `server.port/tls` | usually needs process restart | listener settings are not ordinary hot state |
 
+## Purple-Team Telemetry Correlation
+
+The optional `purple_team` section enables SIEM/EDR/WAF webhook correlation for deep assessments. It is disabled by default.
+
+```yaml
+purple_team:
+  enabled: false
+  retention_days: 30
+  correlation_grace_seconds: 120
+  clock_skew_seconds: 60
+  max_events_per_assessment: 5000
+  webhook_max_body_bytes: 262144
+  webhook_rate_limit_per_minute: 120
+```
+
+- `enabled`: global kill switch for source management, webhook ingestion, and graph telemetry overlays.
+- `retention_days`: normalized webhook event retention (1–365 days).
+- `correlation_grace_seconds`: wait after an execution before a covered technique can be evaluated as `missed`.
+- `clock_skew_seconds`: allowed clock skew between alert event time and execution timestamps.
+- `max_events_per_assessment`: stored event cap per assessment; excess new events are rejected with HTTP 429.
+- `webhook_max_body_bytes`: inbound webhook body limit (1 KiB–2 MiB).
+- `webhook_rate_limit_per_minute`: per-IP webhook request limit.
+
+Per-assessment sources, coverage declarations, and the generic webhook envelope are documented in [Purple-team control efficacy and ATT&CK telemetry correlation](purple-team-control-efficacy.md).
+
 ## Fallback Relationships
 
 - `vision.api_key/base_url/provider` can inherit from the resolved default AI channel.

@@ -1245,6 +1245,11 @@ func setupRoutes(
 		robotGroup.POST("/lark", robotHandler.HandleLarkPOST)
 	}
 
+	// Optional SIEM/EDR/WAF telemetry webhooks (authenticated per source by bearer token/HMAC, not by user session).
+	telemetryWebhookRate := app.config.PurpleTeam.Normalize().WebhookRateLimitPerMinute
+	telemetryWebhookRL := security.NewRateLimiter(telemetryWebhookRate, time.Minute)
+	api.POST("/webhooks/deep-assessments/:sourceId", handler.MaintenanceGate(), security.RateLimitMiddleware(telemetryWebhookRL), agentHandler.DeepAssessmentTelemetryWebhook)
+
 	protected := api.Group("")
 	protected.Use(handler.MaintenanceGate())
 	protected.Use(platformAuth)
@@ -1358,6 +1363,20 @@ func setupRoutes(
 		protected.GET("/deep-assessments/:id", agentHandler.GetDeepAssessment)
 		protected.POST("/deep-assessments/:id/question", security.RequirePermission("agent:execute"), agentHandler.AskDeepAssessment)
 		protected.GET("/deep-assessments/:id/graph", agentHandler.DeepAssessmentGraph)
+		protected.GET("/deep-assessments/:id/graph/node", agentHandler.DeepAssessmentNode)
+		protected.GET("/deep-assessments/:id/telemetry", agentHandler.DeepAssessmentTelemetry)
+		protected.GET("/deep-assessments/:id/telemetry/sources", agentHandler.DeepAssessmentTelemetrySources)
+		protected.POST("/deep-assessments/:id/telemetry/sources", agentHandler.DeepAssessmentTelemetrySources)
+		protected.PUT("/deep-assessments/:id/telemetry/sources/:sourceId", agentHandler.DeepAssessmentTelemetrySource)
+		protected.DELETE("/deep-assessments/:id/telemetry/sources/:sourceId", agentHandler.DeepAssessmentTelemetrySource)
+		protected.POST("/deep-assessments/:id/telemetry/sources/:sourceId/rotate", agentHandler.RotateDeepAssessmentTelemetrySource)
+		protected.POST("/deep-assessments/:id/telemetry/sources/:sourceId/test", agentHandler.TestDeepAssessmentTelemetrySource)
+		protected.GET("/deep-assessments/:id/telemetry/events", agentHandler.DeepAssessmentTelemetryEvents)
+		protected.GET("/deep-assessments/:id/telemetry/observations", agentHandler.DeepAssessmentTelemetryObservations)
+		protected.POST("/deep-assessments/:id/telemetry/observations", agentHandler.DeepAssessmentTelemetryObservations)
+		protected.GET("/deep-assessments/:id/telemetry/coverage", agentHandler.DeepAssessmentTelemetryCoverage)
+		protected.POST("/deep-assessments/:id/telemetry/events/:eventId/link", agentHandler.LinkDeepAssessmentTelemetryEvent)
+		protected.DELETE("/deep-assessments/:id/telemetry/links/:linkId", agentHandler.UnlinkDeepAssessmentTelemetryEvent)
 		protected.GET("/deep-assessments/:id/assets", agentHandler.DeepAssessmentAssets)
 		protected.POST("/deep-assessments/:id/assets", agentHandler.DeepAssessmentAssets)
 		protected.GET("/deep-assessments/:id/surface-items", agentHandler.DeepAssessmentSurfaceItems)
@@ -1379,7 +1398,6 @@ func setupRoutes(
 		protected.GET("/deep-assessments/:id/endpoint-evidence", agentHandler.DeepAssessmentEndpointEvidence)
 		protected.PUT("/deep-assessments/:id/endpoint-evidence", agentHandler.DeepAssessmentEndpointEvidence)
 		protected.GET("/deep-assessments/:id/intents", agentHandler.DeepAssessmentIntents)
-		protected.GET("/deep-assessments/:id/graph/node", agentHandler.DeepAssessmentNode)
 		protected.GET("/deep-assessments/:id/vulnerabilities", agentHandler.DeepAssessmentFindings)
 		protected.GET("/deep-assessments/:id/vulnerability-cases", agentHandler.DeepAssessmentVulnerabilityCases)
 		protected.POST("/deep-assessments/:id/vulnerabilities/consolidate", agentHandler.ConsolidateDeepAssessmentFindings)

@@ -448,3 +448,172 @@ export function analyzeTaskStall(task, serverStall, t) {
         summary
     };
 }
+
+export const TELEMETRY_STATUS_ORDER = ['fired', 'missed', 'pending', 'suppressed', 'partial', 'not_monitored'];
+
+export const TELEMETRY_STATUS_COLOR = {
+    fired: 'green',
+    missed: 'red',
+    pending: 'amber',
+    suppressed: 'purple',
+    partial: 'orange',
+    not_monitored: 'grey'
+};
+
+export const TELEMETRY_STATUS_HEX = {
+    fired: '#00b42a',
+    missed: '#f53f3f',
+    pending: '#f7ba1e',
+    suppressed: '#722ed1',
+    partial: '#ff7d00',
+    not_monitored: '#86909c'
+};
+
+export function telemetryStatusColor(status) {
+    return TELEMETRY_STATUS_COLOR[status] || 'grey';
+}
+
+export function telemetryStatusHexColor(status) {
+    return TELEMETRY_STATUS_HEX[status] || TELEMETRY_STATUS_HEX.not_monitored;
+}
+
+export function telemetryStatusDashed(status) {
+    return ['missed', 'pending', 'suppressed', 'not_monitored'].includes(status);
+}
+
+export function telemetryStatusText(t, value) {
+    switch (value) {
+        case 'fired': return t('deepAssessments.controlEfficacy.status.fired', null, "Fired");
+        case 'missed': return t('deepAssessments.controlEfficacy.status.missed', null, "Missed");
+        case 'pending': return t('deepAssessments.controlEfficacy.status.pending', null, "Pending");
+        case 'suppressed': return t('deepAssessments.controlEfficacy.status.suppressed', null, "Suppressed");
+        case 'partial': return t('deepAssessments.controlEfficacy.status.partial', null, "Partial");
+        case 'not_monitored': return t('deepAssessments.controlEfficacy.status.not_monitored', null, "Not monitored");
+        default: return value || '—';
+    }
+}
+
+export function telemetryEventStatusColor(status) {
+    switch (status) {
+        case 'fired': return 'green';
+        case 'resolved': return 'blue';
+        case 'suppressed': return 'grey';
+        default: return 'grey';
+    }
+}
+
+export function telemetryEventStatusText(t, value) {
+    switch (value) {
+        case 'fired': return t('deepAssessments.controlEfficacy.eventStatus.fired', null, "Fired");
+        case 'resolved': return t('deepAssessments.controlEfficacy.eventStatus.resolved', null, "Resolved");
+        case 'suppressed': return t('deepAssessments.controlEfficacy.eventStatus.suppressed', null, "Suppressed");
+        default: return value || '—';
+    }
+}
+
+export function telemetryDispositionColor(value) {
+    switch (value) {
+        case 'blocked': return 'green';
+        case 'detected': return 'blue';
+        case 'allowed': return 'red';
+        default: return 'grey';
+    }
+}
+
+export function telemetryDispositionText(t, value) {
+    switch (value) {
+        case 'blocked': return t('deepAssessments.controlEfficacy.disposition.blocked', null, "Blocked");
+        case 'detected': return t('deepAssessments.controlEfficacy.disposition.detected', null, "Detected");
+        case 'allowed': return t('deepAssessments.controlEfficacy.disposition.allowed', null, "Allowed");
+        case 'unknown': return t('deepAssessments.controlEfficacy.disposition.unknown', null, "Unknown");
+        default: return value || '—';
+    }
+}
+
+export function telemetryProvenanceColor(value) {
+    switch (value) {
+        case 'rule': return 'blue';
+        case 'agent': return 'purple';
+        case 'manual': return 'grey';
+        case 'alert': return 'orange';
+        default: return 'grey';
+    }
+}
+
+export function telemetryProvenanceText(t, value) {
+    switch (value) {
+        case 'rule': return t('deepAssessments.controlEfficacy.provenance.rule', null, "Rule match");
+        case 'agent': return t('deepAssessments.controlEfficacy.provenance.agent', null, "Agent recorded");
+        case 'manual': return t('deepAssessments.controlEfficacy.provenance.manual', null, "Manual");
+        case 'alert': return t('deepAssessments.controlEfficacy.provenance.alert', null, "Alert linked");
+        default: return value || '—';
+    }
+}
+
+export function telemetrySourceKindColor(value) {
+    switch (value) {
+        case 'siem': return 'blue';
+        case 'edr': return 'purple';
+        case 'waf': return 'orange';
+        default: return 'grey';
+    }
+}
+
+export function telemetrySourceKindText(t, value) {
+    switch (value) {
+        case 'siem': return t('deepAssessments.controlEfficacy.sourceKinds.siem', null, "SIEM");
+        case 'edr': return t('deepAssessments.controlEfficacy.sourceKinds.edr', null, "EDR");
+        case 'waf': return t('deepAssessments.controlEfficacy.sourceKinds.waf', null, "WAF");
+        default: return value || '—';
+    }
+}
+
+export function telemetryLinkMethodColor(value) {
+    switch (value) {
+        case 'auto': return 'green';
+        case 'manual': return 'amber';
+        default: return 'grey';
+    }
+}
+
+export function telemetryLinkMethodText(t, value) {
+    switch (value) {
+        case 'auto': return t('deepAssessments.controlEfficacy.linkMethod.auto', null, "Auto-matched");
+        case 'manual': return t('deepAssessments.controlEfficacy.linkMethod.manual', null, "Manual link");
+        default: return value || '—';
+    }
+}
+
+export function formatDwellDelta(t, value) {
+    if (value === null || value === undefined || value === '') return '—';
+    const ms = Number(value);
+    if (!Number.isFinite(ms)) return '—';
+    const sign = ms < 0 ? '-' : '';
+    const abs = Math.abs(ms);
+    if (abs < 1000) {
+        return `${sign}${t('deepAssessments.controlEfficacy.dwellMs', { value: Math.round(abs) }, "{{value}} ms")}`;
+    }
+    if (abs < 60000) {
+        return `${sign}${t('deepAssessments.controlEfficacy.dwellSeconds', { value: (abs / 1000).toFixed(1) }, "{{value}} s")}`;
+    }
+    let minutes = Math.floor(abs / 60000);
+    let seconds = Math.round((abs % 60000) / 1000);
+    if (seconds === 60) {
+        minutes += 1;
+        seconds = 0;
+    }
+    return `${sign}${t('deepAssessments.controlEfficacy.dwellMinutes', { minutes, seconds }, "{{minutes}}m {{seconds}}s")}`;
+}
+
+export function telemetryEdgeSummary(t, telemetry) {
+    if (!telemetry) return '';
+    const ids = (Array.isArray(telemetry.techniques) ? telemetry.techniques : [])
+        .map(item => item?.id)
+        .filter(Boolean);
+    const unique = [...new Set(ids)];
+    const techniqueText = unique.length
+        ? `${unique.slice(0, 3).join(', ')}${unique.length > 3 ? ` +${unique.length - 3}` : ''}`
+        : '';
+    const statusText = telemetryStatusText(t, telemetry.alert_status || 'not_monitored');
+    return techniqueText ? `${techniqueText} · ${statusText}` : statusText;
+}

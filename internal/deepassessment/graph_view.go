@@ -110,6 +110,7 @@ func (s *Store) LineageVisible(id string, allow func(Node) bool) (Graph, error) 
 	nodes, edges = visibleGraph(nodes, edges, func(n Node) bool {
 		return n.Kind != "digest" && (allow == nil || allow(n))
 	})
+	s.enrichGraphTelemetry(id, nodes, edges)
 	for i := range nodes {
 		nodes[i].Body = ""
 		nodes[i].Source = nil
@@ -221,6 +222,7 @@ func projectGraph(nodes []Node, edges []Edge, scope, view string, coldEligible m
 		key := a + "\x00" + e.Relation + "\x00" + b + "\x00" + e.Projection
 		if at, ok := seen[key]; ok {
 			projected[at].References += e.References
+			projected[at].Telemetry = mergeEdgeTelemetry(projected[at].Telemetry, e.Telemetry)
 			continue
 		}
 		seen[key] = len(projected)
@@ -254,6 +256,7 @@ func (s *Store) GraphViewVisible(id, scope, view string, limit, offset int, allo
 		return Graph{}, err
 	}
 	nodes, edges = visibleGraph(nodes, edges, allow)
+	s.enrichGraphTelemetry(id, nodes, edges)
 	eligible := map[string]bool{}
 	rows, err := s.DB.Query("SELECT node_id FROM deep_assessment_cold WHERE task_id=? AND since_round <= (SELECT COALESCE(json_extract(payload,'$.rounds'),0)-6 FROM deep_assessments WHERE id=?)", id, id)
 	if err != nil {

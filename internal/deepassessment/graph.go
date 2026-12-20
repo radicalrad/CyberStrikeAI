@@ -23,11 +23,12 @@ type Node struct {
 	UpdatedAt   time.Time       `json:"updated_at"`
 }
 type Edge struct {
-	Source     string `json:"source"`
-	Target     string `json:"target"`
-	Relation   string `json:"relation"`
-	Projection string `json:"projection,omitempty"`
-	References int    `json:"references,omitempty"`
+	Source     string         `json:"source"`
+	Target     string         `json:"target"`
+	Relation   string         `json:"relation"`
+	Projection string         `json:"projection,omitempty"`
+	References int            `json:"references,omitempty"`
+	Telemetry  *EdgeTelemetry `json:"telemetry,omitempty"`
 }
 type Graph struct {
 	View          string `json:"view,omitempty"`

@@ -51,6 +51,26 @@ func (p *Pack) Lookup(source, id string) (Entry, bool) {
 	return Entry{}, false
 }
 
+// LookupAttack returns a validated MITRE ATT&CK Enterprise technique and its
+// tactic labels derived from the embedded catalog summary.
+func (p *Pack) LookupAttack(id string) (Entry, []string, bool) {
+	entry, ok := p.Lookup("attack", strings.ToUpper(strings.TrimSpace(id)))
+	if !ok {
+		return Entry{}, nil, false
+	}
+	tactics := []string{}
+	summary := strings.TrimSpace(entry.Summary)
+	const prefix = "Tactics:"
+	if len(summary) > len(prefix) && strings.EqualFold(summary[:len(prefix)], prefix) {
+		for _, part := range strings.Split(strings.TrimSuffix(strings.TrimSpace(summary[len(prefix):]), "."), ",") {
+			if tactic := strings.TrimSpace(part); tactic != "" {
+				tactics = append(tactics, tactic)
+			}
+		}
+	}
+	return entry, tactics, true
+}
+
 func (p *Pack) Search(source, query string, limit int) []Entry {
 	terms := strings.Fields(strings.ToLower(query))
 	if len(terms) == 0 {

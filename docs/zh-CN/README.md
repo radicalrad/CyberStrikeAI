@@ -23,6 +23,7 @@
 - [HTTP 测试工具代理池](http-proxy-pool.md)
 - [资产管理](asset-management.md) · [知识库](knowledge-base.md) · [机器人接入](robot.md) · [视觉分析](VISION.md)
 - [WebShell](webshell.md) · [C2](c2.md) · [MCP 联邦](mcp-federation.md)
+- [紫队控制效能与 ATT&CK 遥测](purple-team-control-efficacy.md)
 
 ## 运维与参考
 

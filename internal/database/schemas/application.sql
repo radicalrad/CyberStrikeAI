@@ -1021,7 +1021,8 @@ CREATE TABLE IF NOT EXISTS deep_assessment_calls (
  id TEXT PRIMARY KEY, task_id TEXT NOT NULL REFERENCES deep_assessments(id) ON DELETE CASCADE,
  step_id TEXT NOT NULL, tool TEXT NOT NULL, arguments TEXT NOT NULL, status TEXT NOT NULL,
  session_entry_id TEXT NOT NULL DEFAULT '', provider_id TEXT NOT NULL DEFAULT '',
- execution_id TEXT NOT NULL DEFAULT '', result TEXT NOT NULL DEFAULT '', updated_at DATETIME NOT NULL
+ execution_id TEXT NOT NULL DEFAULT '', result TEXT NOT NULL DEFAULT '', updated_at DATETIME NOT NULL,
+ started_at DATETIME NOT NULL DEFAULT '', finished_at DATETIME NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_deep_assessment_calls_task ON deep_assessment_calls(task_id,step_id,status);
 
@@ -1039,6 +1040,49 @@ CREATE TABLE IF NOT EXISTS deep_assessment_edges (
  source_id TEXT NOT NULL, target_id TEXT NOT NULL, relation TEXT NOT NULL,
  PRIMARY KEY(task_id,source_id,target_id,relation)
 );
+-- Optional purple-team control efficacy telemetry. Events are normalized; raw payloads are not retained.
+CREATE TABLE IF NOT EXISTS deep_assessment_telemetry_sources (
+ id TEXT PRIMARY KEY, task_id TEXT NOT NULL REFERENCES deep_assessments(id) ON DELETE CASCADE,
+ kind TEXT NOT NULL CHECK(kind IN ('siem','edr','waf')), adapter TEXT NOT NULL DEFAULT 'generic',
+ name TEXT NOT NULL, token_hash TEXT NOT NULL, secret_ciphertext TEXT NOT NULL DEFAULT '',
+ enabled INTEGER NOT NULL DEFAULT 1, coverage_json TEXT NOT NULL DEFAULT '{"mode":"assets","asset_ids":[]}',
+ mapping_json TEXT NOT NULL DEFAULT '{}', created_by TEXT NOT NULL DEFAULT '',
+ created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL,
+ last_event_at DATETIME, last_error TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_deep_assessment_telemetry_sources_task ON deep_assessment_telemetry_sources(task_id,enabled);
+CREATE TABLE IF NOT EXISTS deep_assessment_telemetry_events (
+ id TEXT PRIMARY KEY, task_id TEXT NOT NULL REFERENCES deep_assessments(id) ON DELETE CASCADE,
+ source_id TEXT NOT NULL REFERENCES deep_assessment_telemetry_sources(id) ON DELETE CASCADE,
+ external_id TEXT NOT NULL DEFAULT '', dedupe_key TEXT NOT NULL,
+ status TEXT NOT NULL CHECK(status IN ('fired','resolved','suppressed')),
+ disposition TEXT NOT NULL DEFAULT 'unknown' CHECK(disposition IN ('blocked','detected','allowed','unknown')),
+ severity TEXT NOT NULL DEFAULT '', rule_id TEXT NOT NULL DEFAULT '', rule_name TEXT NOT NULL DEFAULT '',
+ technique_ids_json TEXT NOT NULL DEFAULT '[]', observables_json TEXT NOT NULL DEFAULT '{}',
+ message TEXT NOT NULL DEFAULT '', fired_at DATETIME NOT NULL, received_at DATETIME NOT NULL,
+ raw_sha256 TEXT NOT NULL DEFAULT '', raw_bytes INTEGER NOT NULL DEFAULT 0,
+ UNIQUE(source_id,dedupe_key)
+);
+CREATE INDEX IF NOT EXISTS idx_deep_assessment_telemetry_events_task ON deep_assessment_telemetry_events(task_id,fired_at,id);
+CREATE TABLE IF NOT EXISTS deep_assessment_technique_observations (
+ id TEXT PRIMARY KEY, task_id TEXT NOT NULL REFERENCES deep_assessments(id) ON DELETE CASCADE,
+ step_id TEXT NOT NULL, call_id TEXT NOT NULL DEFAULT '', technique_id TEXT NOT NULL,
+ provenance TEXT NOT NULL CHECK(provenance IN ('rule','agent','manual','alert')),
+ confidence REAL NOT NULL DEFAULT 1, started_at DATETIME NOT NULL DEFAULT '',
+ finished_at DATETIME NOT NULL DEFAULT '', evidence_json TEXT NOT NULL DEFAULT '{}',
+ created_at DATETIME NOT NULL,
+ UNIQUE(task_id,step_id,call_id,technique_id,provenance)
+);
+CREATE INDEX IF NOT EXISTS idx_deep_assessment_technique_observations_task ON deep_assessment_technique_observations(task_id,step_id,call_id);
+CREATE TABLE IF NOT EXISTS deep_assessment_alert_links (
+ id TEXT PRIMARY KEY, task_id TEXT NOT NULL REFERENCES deep_assessments(id) ON DELETE CASCADE,
+ event_id TEXT NOT NULL REFERENCES deep_assessment_telemetry_events(id) ON DELETE CASCADE,
+ observation_id TEXT NOT NULL REFERENCES deep_assessment_technique_observations(id) ON DELETE CASCADE,
+ link_method TEXT NOT NULL CHECK(link_method IN ('auto','manual')),
+ reason TEXT NOT NULL DEFAULT '', created_by TEXT NOT NULL DEFAULT '', created_at DATETIME NOT NULL,
+ UNIQUE(event_id,observation_id)
+);
+CREATE INDEX IF NOT EXISTS idx_deep_assessment_alert_links_task ON deep_assessment_alert_links(task_id,event_id,observation_id);
 CREATE TABLE IF NOT EXISTS deep_assessment_sessions (
  task_id TEXT NOT NULL REFERENCES deep_assessments(id) ON DELETE CASCADE,
  step_id TEXT NOT NULL, conversation_id TEXT NOT NULL,
