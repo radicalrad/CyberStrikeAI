@@ -136,6 +136,10 @@ func permissionForRequest(method, fullPath string) string {
 		return "hitl:write"
 	case path == "/deep-assessments/:id/question" && method == http.MethodPost:
 		return "assessments:read"
+	case strings.HasPrefix(path, "/deep-assessments") && strings.Contains(path, "/telemetry/") && method == http.MethodDelete:
+		// Telemetry sources and correlation links are assessment configuration,
+		// not the assessment resource itself, so deleting them requires write.
+		return "assessments:write"
 	case strings.HasPrefix(path, "/deep-assessments"):
 		return crudPermission(method, "assessments")
 	case strings.HasPrefix(path, "/agent-loop"), strings.HasPrefix(path, "/batch-tasks"):

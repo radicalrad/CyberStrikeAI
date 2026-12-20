@@ -73,8 +73,42 @@ func (s *Store) recoverStep(id, step string, revision int64, reconciled, acknowl
 	if (st.Status == "uncertain" || st.Status == "cleanup_unconfirmed") && !reconciled {
 		return fmt.Errorf("review the uncertain execution before retrying")
 	}
-	if _, err = tx.Exec(`UPDATE deep_assessment_calls SET status='reconciled' WHERE task_id=? AND step_id=? AND status IN ('running','uncertain')`, id, step); err != nil {
+	if _, err = tx.Exec(`UPDATE deep_assessment_calls SET status='reconciled',finished_at=CASE WHEN COALESCE(finished_at,'')='' THEN updated_at ELSE finished_at END WHERE task_id=? AND step_id=? AND status IN ('running','uncertain')`, id, step); err != nil {
 		return err
+	}
+	type reconciledCall struct {
+		id, tool, arguments, state string
+		started                    time.Time
+		finished                   time.Time
+	}
+	var reconciledCalls []reconciledCall
+	reconciledRows, queryErr := tx.Query(`SELECT id,tool,arguments,status,started_at,updated_at FROM deep_assessment_calls WHERE task_id=? AND step_id=? AND status='reconciled'`, id, step)
+	if queryErr != nil {
+		return queryErr
+	}
+	for reconciledRows.Next() {
+		var item reconciledCall
+		var startedAny, updatedAny any
+		if scanErr := reconciledRows.Scan(&item.id, &item.tool, &item.arguments, &item.state, &startedAny, &updatedAny); scanErr != nil {
+			reconciledRows.Close()
+			return scanErr
+		}
+		item.started = telemetryTime(startedAny)
+		item.finished = telemetryTime(updatedAny)
+		if item.started.IsZero() {
+			item.started = item.finished
+		}
+		reconciledCalls = append(reconciledCalls, item)
+	}
+	if rowsErr := reconciledRows.Err(); rowsErr != nil {
+		reconciledRows.Close()
+		return rowsErr
+	}
+	reconciledRows.Close()
+	for _, item := range reconciledCalls {
+		if err = indexCallTechniquesTx(tx, id, step, item.id, item.tool, item.arguments, "reconciled", item.started, item.finished, s.PurpleTeamConfig()); err != nil {
+			return err
+		}
 	}
 	st.Status = "pending"
 	if st.UserPaused {
@@ -160,7 +194,8 @@ func (s *Store) BeginCall(task, step string, call agentruntime.ToolCall) error {
 		return err
 	}
 	sanitizedArgs := s.RedactTaskSecrets(task, string(b))
-	_, err = s.DB.Exec(`INSERT INTO deep_assessment_calls(id,task_id,step_id,tool,arguments,status,updated_at,session_entry_id,provider_id) VALUES(?,?,?,?,?,'running',?,?,?)`, call.ID, task, step, call.Name, sanitizedArgs, time.Now().UTC(), call.SessionEntryID, call.ProviderID)
+	now := time.Now().UTC()
+	_, err = s.DB.Exec(`INSERT INTO deep_assessment_calls(id,task_id,step_id,tool,arguments,status,updated_at,started_at,session_entry_id,provider_id) VALUES(?,?,?,?,?,'running',?,?,?,?)`, call.ID, task, step, call.Name, sanitizedArgs, now, now, call.SessionEntryID, call.ProviderID)
 	return err
 }
 func (s *Store) FinishCall(call agentruntime.ToolCall, result agentruntime.ToolResult, uncertain bool) error {
@@ -183,7 +218,8 @@ func (s *Store) finishCall(call agentruntime.ToolCall, result agentruntime.ToolR
 	var callTaskID string
 	_ = tx.QueryRow(`SELECT task_id FROM deep_assessment_calls WHERE id=?`, call.ID).Scan(&callTaskID)
 	sanitizedContent := s.redactTaskSecretsQuerier(tx, callTaskID, Clip(result.Content, 16000))
-	changed, err := tx.Exec(`UPDATE deep_assessment_calls SET status=?,execution_id=?,result=?,updated_at=? WHERE id=? AND (?=0 OR status IN ('running','uncertain')) AND NOT (?='uncertain' AND status IN ('completed','failed','cancelled','reconciled'))`, state, result.ExecutionID, sanitizedContent, time.Now().UTC(), call.ID, repair, state)
+	finishedAt := time.Now().UTC()
+	changed, err := tx.Exec(`UPDATE deep_assessment_calls SET status=?,execution_id=?,result=?,updated_at=?,finished_at=? WHERE id=? AND (?=0 OR status IN ('running','uncertain')) AND NOT (?='uncertain' AND status IN ('completed','failed','cancelled','reconciled'))`, state, result.ExecutionID, sanitizedContent, finishedAt, finishedAt, call.ID, repair, state)
 	if err != nil {
 		return err
 	}
@@ -199,9 +235,10 @@ func (s *Store) finishCall(call agentruntime.ToolCall, result agentruntime.ToolR
 		}
 		return sql.ErrNoRows
 	}
-	var task, step string
+	var task, step, tool, arguments, callState string
 	var round int
-	if err = tx.QueryRow(`SELECT c.task_id,c.step_id,COALESCE(json_extract(t.payload,'$.rounds'),0) FROM deep_assessment_calls c JOIN deep_assessments t ON t.id=c.task_id WHERE c.id=?`, call.ID).Scan(&task, &step, &round); err != nil {
+	var startedAny any
+	if err = tx.QueryRow(`SELECT c.task_id,c.step_id,COALESCE(c.tool,''),COALESCE(c.arguments,''),c.status,c.started_at,COALESCE(json_extract(t.payload,'$.rounds'),0) FROM deep_assessment_calls c JOIN deep_assessments t ON t.id=c.task_id WHERE c.id=?`, call.ID).Scan(&task, &step, &tool, &arguments, &callState, &startedAny, &round); err != nil {
 		return err
 	}
 	src, _ := json.Marshal(map[string]any{"call_id": call.ID, "execution_id": result.ExecutionID})
@@ -209,6 +246,13 @@ func (s *Store) finishCall(call agentruntime.ToolCall, result agentruntime.ToolR
 		return err
 	}
 	if err = graphEdge(tx, task, stepNode(step), "receipt:"+call.ID, "executes"); err != nil {
+		return err
+	}
+	startedAt := telemetryTime(startedAny)
+	if startedAt.IsZero() {
+		startedAt = finishedAt
+	}
+	if err = indexCallTechniquesTx(tx, task, step, call.ID, tool, arguments, callState, startedAt, finishedAt, s.PurpleTeamConfig()); err != nil {
 		return err
 	}
 	return tx.Commit()

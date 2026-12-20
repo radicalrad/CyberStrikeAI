@@ -523,3 +523,147 @@
 .assessment-coverage .semi-table-cell {
     overflow-wrap: anywhere;
 }
+
+/* Control efficacy */
+.assessment-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.assessment-telemetry-status-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    margin-top: 12px;
+}
+
+.assessment-telemetry-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 8px;
+}
+
+.assessment-telemetry-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.assessment-telemetry-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+.assessment-telemetry-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    padding: 6px 8px;
+    border-radius: var(--semi-border-radius-small);
+    background: var(--semi-color-fill-0);
+    overflow-wrap: anywhere;
+}
+
+.assessment-link-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.assessment-link-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+}
+
+.assessment-telemetry-legend-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 2px 0 10px;
+}
+
+.assessment-telemetry-legend-wrap .assessment-telemetry-legend {
+    margin: 0;
+}
+
+.assessment-graph-legend .assessment-telemetry-legend-item i {
+    width: 24px;
+    height: 0;
+    border-radius: 0;
+    border-top: 3px solid var(--semi-color-text-2);
+    background: transparent;
+}
+
+.assessment-graph-legend .assessment-telemetry-legend-item[data-status="fired"] i {
+    border-top: 3.4px solid #00b42a;
+}
+
+.assessment-graph-legend .assessment-telemetry-legend-item[data-status="missed"] i {
+    border-top: 3.4px dashed #f53f3f;
+}
+
+.assessment-graph-legend .assessment-telemetry-legend-item[data-status="pending"] i {
+    border-top: 3.2px dotted #f7ba1e;
+}
+
+.assessment-graph-legend .assessment-telemetry-legend-item[data-status="suppressed"] i {
+    border-top: 2.8px dashed #722ed1;
+    opacity: 0.78;
+}
+
+.assessment-graph-legend .assessment-telemetry-legend-item[data-status="partial"] i {
+    border-top: 4.6px solid #ff7d00;
+}
+
+.assessment-graph-legend .assessment-telemetry-legend-item[data-status="not_monitored"] i {
+    border-top: 2px dotted #86909c;
+    opacity: 0.62;
+}
+
+.assessment-credential-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.assessment-credential-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.assessment-credential-value {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--semi-color-border);
+    border-radius: var(--semi-border-radius-small);
+    background: var(--semi-color-fill-0);
+}
+
+.assessment-credential-value code {
+    flex: 1 1 220px;
+    min-width: 0;
+    direction: ltr;
+    text-align: left;
+    font-family: "SFMono-Regular", Consolas, monospace;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+    word-break: break-all;
+}

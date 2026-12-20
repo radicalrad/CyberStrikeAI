@@ -210,6 +210,33 @@ Content-Type: application/json
 
 Every record being removed must share a domain, IP address, or Host with the primary asset. Existing primary values win, empty fields are filled from the other records, and tags are unioned. The caller needs permission to update the primary and delete the other assets.
 
+## Deep Assessment Control Efficacy and ATT&CK Telemetry
+
+Optional purple-team telemetry correlation is disabled by default and configured in the top-level `purple_team` section. See [Purple-Team Control Efficacy and ATT&CK Telemetry Correlation](purple-team-control-efficacy.md) for the full specification, the [User Guide](purple-team-control-efficacy-guide.md) for setup and operation, and the [Walkthrough](purple-team-control-efficacy-walkthrough.md) for a hands-on example.
+
+Authenticated management endpoints use existing `assessments:read` / `assessments:write` RBAC and assessment resource scope:
+
+- `GET /api/deep-assessments/:id/telemetry`: feature status, sources, coverage status, counts, and observation/event totals.
+- `GET /api/deep-assessments/:id/telemetry/sources`: list sources; `POST` creates a source and returns its one-time token, signing secret, and webhook path.
+- `PUT /api/deep-assessments/:id/telemetry/sources/:sourceId`: update a source; `DELETE` removes it.
+- `POST /api/deep-assessments/:id/telemetry/sources/:sourceId/rotate`: rotate the token and signing secret, returning the new credentials once.
+- `POST /api/deep-assessments/:id/telemetry/sources/:sourceId/test`: validate a local sample payload without outbound network calls.
+- `GET /api/deep-assessments/:id/telemetry/events`: paginated alerts with optional `unmatched`, `status`, `source_id`, and `technique` filters.
+- `GET /api/deep-assessments/:id/telemetry/observations`: technique observations for manual correlation; `POST` adds a manual observation.
+- `POST /api/deep-assessments/:id/telemetry/events/:eventId/link`: link an alert to an observation or to `{step_id, call_id, technique_id}`.
+- `DELETE /api/deep-assessments/:id/telemetry/links/:linkId`: remove a correlation link.
+- `GET /api/deep-assessments/:id/telemetry/coverage`: ATT&CK coverage matrix, status counts, unmatched alert count, and dwell summary.
+
+Graph and report endpoints add optional telemetry data without breaking existing clients: `GET /api/deep-assessments/:id/graph` edges gain `telemetry`, `GET /api/deep-assessments/:id/graph/node` adds observations and linked alerts where applicable, and `GET /api/deep-assessments/:id/report` includes a control-efficacy section when the feature is enabled and data exists.
+
+Inbound webhook summary:
+
+- `POST /api/webhooks/deep-assessments/:sourceId` is mounted on the public API group with a dedicated rate limiter and does not use user-session authentication.
+- Authenticate with `Authorization: Bearer <token>` or `X-CSAI-Webhook-Token: <token>`.
+- Optional HMAC-SHA256 signing: `X-CSAI-Signature: sha256=<hex>` over `<X-CSAI-Timestamp>.<raw body>` using `X-CSAI-Timestamp` (300-second replay window).
+- Request bodies are bounded by `purple_team.webhook_max_body_bytes`; raw payloads are not retained, only normalized fields, redacted messages, a SHA-256 digest, and byte count.
+- The normalized envelope accepts `external_id`, `status`, `disposition`, `severity`, `rule`, `techniques`, `observables`, `message`, and `fired_at`. See the linked specification for the full envelope example and auto-linking rules.
+
 ## Stability Tiers
 
 | API type | Stability | Recommendation |
@@ -236,6 +263,7 @@ Every record being removed must share a domain, IP address, or Host with the pri
 - Audit: `/api/audit`
 - C2: `/api/c2`
 - WebShell: `/api/webshell`
+- Deep Assessment telemetry: `/api/deep-assessments/:id/telemetry/*` and `/api/webhooks/deep-assessments/:sourceId`
 
 ## Curl Example
 

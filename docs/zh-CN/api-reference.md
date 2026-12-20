@@ -362,6 +362,33 @@ C2：
 - 代理层不能缓冲。
 - 请求体中的 `conversationId` 决定是否接续已有对话。
 
+## 深度测评控制效能与 ATT&CK 遥测
+
+可选的紫队遥测关联默认禁用，通过顶层 `purple_team` 配置段启用。完整规范、数据模型、状态语义、安全模型和配置字段见 [紫队控制效能与 ATT&CK 遥测](../en-US/purple-team-control-efficacy.md)，配置与操作说明见[用户指南](../en-US/purple-team-control-efficacy-guide.md)，实操示例见[演练](../en-US/purple-team-control-efficacy-walkthrough.md)。
+
+已认证的管理端点沿用现有的 `assessments:read` / `assessments:write` RBAC 和测评资源范围：
+
+- `GET /api/deep-assessments/:id/telemetry`：功能状态、来源、覆盖状态、计数以及观察/事件总数。
+- `GET /api/deep-assessments/:id/telemetry/sources`：列出来源；`POST` 创建来源并一次性返回令牌、签名密钥和 Webhook 路径。
+- `PUT /api/deep-assessments/:id/telemetry/sources/:sourceId`：更新来源；`DELETE` 删除来源。
+- `POST /api/deep-assessments/:id/telemetry/sources/:sourceId/rotate`：轮换令牌和签名密钥，并一次性返回新凭据。
+- `POST /api/deep-assessments/:id/telemetry/sources/:sourceId/test`：校验本地样例负载，不发起出站网络请求。
+- `GET /api/deep-assessments/:id/telemetry/events`：分页告警列表，支持 `unmatched`、`status`、`source_id` 和 `technique` 过滤。
+- `GET /api/deep-assessments/:id/telemetry/observations`：用于手动关联的技术观察；`POST` 添加手动观察。
+- `POST /api/deep-assessments/:id/telemetry/events/:eventId/link`：将告警关联到观察，或关联到 `{step_id, call_id, technique_id}`。
+- `DELETE /api/deep-assessments/:id/telemetry/links/:linkId`：移除关联。
+- `GET /api/deep-assessments/:id/telemetry/coverage`：ATT&CK 覆盖矩阵、状态计数、未匹配告警数和停留时间摘要。
+
+图和报告端点在不破坏现有客户端的前提下添加可选遥测数据：`GET /api/deep-assessments/:id/graph` 的边新增 `telemetry`；`GET /api/deep-assessments/:id/graph/node` 在适用时新增观察和关联告警；`GET /api/deep-assessments/:id/report` 在功能启用且存在数据时包含控制效能章节。
+
+入站 Webhook 摘要：
+
+- `POST /api/webhooks/deep-assessments/:sourceId` 挂载在公共 API 组上，使用专用速率限制器，不依赖用户会话认证。
+- 使用 `Authorization: Bearer <token>` 或 `X-CSAI-Webhook-Token: <token>` 进行认证。
+- 可选 HMAC-SHA256 签名：`X-CSAI-Signature: sha256=<hex>`，覆盖 `<X-CSAI-Timestamp>.<raw body>`，使用 `X-CSAI-Timestamp`（300 秒重放窗口）。
+- 请求体受 `purple_team.webhook_max_body_bytes` 限制；不保留原始负载，仅存储规范化字段、脱敏消息、SHA-256 摘要和字节数。
+- 规范化信封接受 `external_id`、`status`、`disposition`、`severity`、`rule`、`techniques`、`observables`、`message` 和 `fired_at`。完整信封示例和自动关联规则见上述规范文档。
+
 ## API 稳定性分层
 
 | API 类型 | 稳定性 | 集成建议 |

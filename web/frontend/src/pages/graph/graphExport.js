@@ -192,7 +192,7 @@ export function buildGraphSvg({ nodes = [], edges = [], dark = false, label = 'R
             `<g>`
             + (caption ? `<title>${escapeXml(caption)}</title>` : '')
             + `<path d="${escapeXml(geom.d)}" fill="none" stroke="${escapeXml(stroke)}" stroke-width="${strokeWidth}"${dash} marker-end="url(#${markerId})"/>`
-            + (caption && (showAllEdgeLabels || edge.active) && geom.hasLabelPos
+            + (caption && (showAllEdgeLabels || edge.active || edge.forceLabel) && geom.hasLabelPos
                 ? `<text x="${Math.round(geom.x * 10) / 10}" y="${Math.round((geom.y - 6) * 10) / 10}" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="12" font-weight="500" fill="${palette.textSub}" stroke="${palette.labelHalo}" stroke-width="4" paint-order="stroke" stroke-linejoin="round">${escapeXml(caption)}</text>`
                 : '')
             + `</g>`

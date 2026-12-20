@@ -25,6 +25,7 @@
 - [资产管理](../en-US/asset-management.md) · [知识库](../en-US/knowledge-base.md) · [机器人接入](../en-US/robot.md) · [视觉分析](../en-US/VISION.md)
 - [WebShell](../en-US/webshell.md) · [C2](../en-US/c2.md) · [MCP 联邦](../en-US/mcp-federation.md)
 - [ASM 平台能力与适配基线](../en-US/asm-platform-capability-baseline.md) · [漏洞报告下载](../en-US/word-reports.md)
+- [紫队控制效能与 ATT&CK 遥测](../en-US/purple-team-control-efficacy.md) · [用户指南](../en-US/purple-team-control-efficacy-guide.md) · [实操演练](../en-US/purple-team-control-efficacy-walkthrough.md)
 
 ## 运维与参考
 

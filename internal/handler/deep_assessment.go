@@ -21,6 +21,12 @@ import (
 
 func (h *AgentHandler) InitDeepAssessments(snapshot func() (*config.Config, error)) error {
 	s := &deepassessment.Store{DB: h.db}
+	if snapshot != nil {
+		if cfg, err := snapshot(); err == nil && cfg != nil {
+			s.SetPurpleTeamConfig(cfg.PurpleTeam)
+		}
+	}
+	_ = s.PurgeExpiredTelemetry()
 	if err := s.MigrateContinuous(); err != nil {
 		return err
 	}
@@ -94,7 +100,7 @@ func deepAssessmentError(c *gin.Context, err error) {
 	c.JSON(code, gin.H{"error": err.Error()})
 }
 
-func deepAssessmentBody(c *gin.Context, out any) bool {
+func deepAssessmentOriginValid(c *gin.Context) bool {
 	if c.GetHeader("Authorization") == "" {
 		if _, err := c.Cookie("auth_token"); err == nil {
 			u, err := url.Parse(c.GetHeader("Origin"))
@@ -103,6 +109,13 @@ func deepAssessmentBody(c *gin.Context, out any) bool {
 				return false
 			}
 		}
+	}
+	return true
+}
+
+func deepAssessmentBody(c *gin.Context, out any) bool {
+	if !deepAssessmentOriginValid(c) {
+		return false
 	}
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 64<<10)
 	if out != nil {
@@ -760,6 +773,10 @@ func (h *AgentHandler) DeepAssessmentReport(c *gin.Context) {
 		return
 	}
 	if err = h.appendCoverageLedgerReport(t.ID, &b, labels); err != nil {
+		deepAssessmentError(c, err)
+		return
+	}
+	if err = h.appendControlEfficacyReport(c, t, &b, labels); err != nil {
 		deepAssessmentError(c, err)
 		return
 	}

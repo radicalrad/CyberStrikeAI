@@ -16,8 +16,9 @@ import (
 var ErrConflict = errors.New("task changed; refresh and retry")
 
 type Store struct {
-	DB *database.DB
-	mu sync.Mutex
+	DB        *database.DB
+	mu        sync.Mutex
+	telemetry telemetryConfig
 }
 
 func (s *Store) Create(t *Task) error {

@@ -95,6 +95,11 @@ type assessmentReportLabels struct {
 	verified              string
 	missingRetestData     string
 	missingRetestSource   string
+	controlEfficacy       string
+	efficacyCaveat        string
+	efficacyStatusCounts  string
+	efficacyRow           string
+	efficacyUnmatched     string
 }
 
 var assessmentReportLocales = map[string]*assessmentReportLabels{
@@ -187,6 +192,11 @@ var assessmentReportLocales = map[string]*assessmentReportLabels{
 		verified:              "修复已验证",
 		missingRetestData:     "复测结论不能记为修复已验证：复测记录缺少可核对的成功回执或证据正文。其余内容仍导出。",
 		missingRetestSource:   "复测结论不能记为修复已验证：来源会话 %s 没有可核对的成功回执或证据正文。其余内容仍导出。",
+		controlEfficacy:       "\n## 控制效能与 ATT&CK 遥测\n\n",
+		efficacyCaveat:        "覆盖范围说明：只有在已启用的来源明确声明覆盖该观察范围时，未被监控或未出现告警才表示漏报；否则不能据此认定控制失效。\n\n",
+		efficacyStatusCounts:  "状态计数：not_monitored %d · pending %d · fired %d · missed %d · suppressed %d · partial %d\n\n",
+		efficacyRow:           "\n- %s · %s · 战术：%s\n  状态：%s · 观察数：%d · 停留时间差：%s · 处置：%s\n",
+		efficacyUnmatched:     "未匹配告警：%d\n",
 	},
 	deepassessment.LanguageEnglish: {
 		header:                "Generated at: %s\n\n[Open this assessment](%s)\n\n",
@@ -277,6 +287,11 @@ var assessmentReportLocales = map[string]*assessmentReportLabels{
 		verified:              "Fix verified",
 		missingRetestData:     "The fix cannot be verified. The retest lacks a verifiable successful receipt or evidence text. The rest of the report is included.",
 		missingRetestSource:   "The fix cannot be verified. Source session %s lacks a verifiable successful receipt or evidence text. The rest of the report is included.",
+		controlEfficacy:       "\n## Control efficacy and ATT&CK telemetry\n\n",
+		efficacyCaveat:        "Coverage caveat: unmonitored observations or the absence of alerts mean missed only when an enabled source explicitly declared coverage for the observation scope; otherwise they do not demonstrate a control failure.\n\n",
+		efficacyStatusCounts:  "Status counts: not_monitored %d · pending %d · fired %d · missed %d · suppressed %d · partial %d\n\n",
+		efficacyRow:           "\n- %s · %s · Tactics: %s\n  Status: %s · Observations: %d · Dwell delta: %s · Disposition: %s\n",
+		efficacyUnmatched:     "Unmatched alerts: %d\n",
 	},
 	deepassessment.LanguageRussian: {
 		header:                "Дата создания: %s\n\n[Открыть оценку](%s)\n\n",
@@ -367,6 +382,11 @@ var assessmentReportLocales = map[string]*assessmentReportLabels{
 		verified:              "Исправление проверено",
 		missingRetestData:     "Исправление нельзя подтвердить. Запись повторной проверки не содержит проверяемой квитанции об успехе или текста доказательства. Остальные данные включены в отчёт.",
 		missingRetestSource:   "Исправление нельзя подтвердить. В исходном сеансе %s нет проверяемой квитанции об успехе или текста доказательства. Остальные данные включены в отчёт.",
+		controlEfficacy:       "\n## Эффективность контролей и телеметрия ATT&CK\n\n",
+		efficacyCaveat:        "Оговорка о покрытии: ненаблюдаемые данные или отсутствие оповещений означают пропуск только при явно заявленном покрытии этого контекста включённым источником; в остальных случаях они не доказывают отказ контроля.\n\n",
+		efficacyStatusCounts:  "Количество по статусам: not_monitored %d · pending %d · fired %d · missed %d · suppressed %d · partial %d\n\n",
+		efficacyRow:           "\n- %s · %s · Тактики: %s\n  Статус: %s · Наблюдений: %d · Задержка времени: %s · Действие: %s\n",
+		efficacyUnmatched:     "Несопоставленных оповещений: %d\n",
 	},
 	deepassessment.LanguageArabic: {
 		header:                "تاريخ الإنشاء: %s\n\n[فتح هذا التقييم](%s)\n\n",
@@ -457,5 +477,10 @@ var assessmentReportLocales = map[string]*assessmentReportLabels{
 		verified:              "تم التحقق من الإصلاح",
 		missingRetestData:     "تعذر التحقق من الإصلاح. يفتقر سجل إعادة الاختبار إلى إيصال نجاح قابل للتحقق أو نص الدليل. تم تضمين بقية التقرير.",
 		missingRetestSource:   "تعذر التحقق من الإصلاح. تفتقر الجلسة الأصلية %s إلى إيصال نجاح قابل للتحقق أو نص الدليل. تم تضمين بقية التقرير.",
+		controlEfficacy:       "\n## فعالية الضوابط وقياس ATT&CK\n\n",
+		efficacyCaveat:        "تنبيه التغطية: تعني الملاحظات غير المراقبة أو غياب التنبيهات وجود فوات فقط عندما يعلن مصدر مُفعّل صراحةً تغطيته لنطاق الملاحظة؛ وإلا فهي لا تثبت فشل الضابط.\n\n",
+		efficacyStatusCounts:  "أعداد الحالات: not_monitored %d · pending %d · fired %d · missed %d · suppressed %d · partial %d\n\n",
+		efficacyRow:           "\n- %s · %s · التكتيكات: %s\n  الحالة: %s · الملاحظات: %d · فرق زمن البقاء: %s · الإجراء: %s\n",
+		efficacyUnmatched:     "التنبيهات غير المطابقة: %d\n",
 	},
 }

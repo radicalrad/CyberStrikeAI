@@ -20,6 +20,7 @@ import IntentsTab from './IntentsTab';
 import FactsTab from './FactsTab';
 import AssetsTab from './AssetsTab';
 import GraphTab from './GraphTab';
+import PurpleTeamTab from './PurpleTeamTab';
 import FindingsTab from './FindingsTab';
 import AcceptanceTab from './AcceptanceTab';
 import EvidenceTab from './EvidenceTab';
@@ -34,6 +35,7 @@ const TABS = [
     { key: 'facts', i18n: 'deepAssessments.facts', fallback: 'Facts' },
     { key: 'assets', i18n: 'deepAssessments.attackSurfaceGraph', fallback: 'Attack surface graph', permission: 'asset:read' },
     { key: 'graph', i18n: 'deepAssessments.graph', fallback: 'Exploration graph' },
+    { key: 'controlEfficacy', i18n: 'deepAssessments.controlEfficacy.tab', fallback: 'Control efficacy' },
     { key: 'findings', i18n: 'deepAssessments.findings', fallback: 'Findings', permission: 'vulnerability:read' },
     { key: 'acceptance', i18n: 'deepAssessments.acceptance.title', fallback: 'Acceptance evidence' },
     { key: 'evidence', i18n: 'deepAssessments.evidence', fallback: 'Execution receipts' },
@@ -447,6 +449,8 @@ export default function Workbench({ id, tab, criterion, evidencePath, evidenceSt
                         onRefreshTask={resource.reload}
                         refreshPaused={Boolean(busy) || resource.loading}
                     />
+                ) : activeTab === 'controlEfficacy' ? (
+                    <PurpleTeamTab id={id} task={task} reloadToken={reloadToken} canWrite={canWrite} />
                 ) : activeTab === 'findings' ? (
                     <FindingsTab id={id} task={task} reloadToken={reloadToken} />
                 ) : activeTab === 'acceptance' ? (

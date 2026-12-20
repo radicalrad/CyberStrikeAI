@@ -24,6 +24,7 @@
 - [HTTP Test Tool Proxy Pool](http-proxy-pool.md)
 - [Asset Management](asset-management.md) · [Knowledge Base](knowledge-base.md) · [Robot / Chatbot](robot.md) · [Vision](VISION.md)
 - [WebShell](webshell.md) · [C2](c2.md) · [MCP Federation](mcp-federation.md)
+- [Purple-Team Control Efficacy and ATT&CK Telemetry](purple-team-control-efficacy.md) · [User Guide](purple-team-control-efficacy-guide.md) · [Walkthrough](purple-team-control-efficacy-walkthrough.md)
 - [ASM Platform Capability Baseline](asm-platform-capability-baseline.md) · [Word Reports](word-reports.md)
 
 ## Operations and reference

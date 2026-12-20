@@ -3,8 +3,30 @@ import { toastError } from '../../components/ui';
 import { bindGraphCardWheel, CARD_HEIGHT, CARD_WIDTH, GraphNodeCard, visibleGraphCards, zoomGraph } from '../../components/graph-card';
 import { useT } from '../../lib/i18n';
 import { exportGraphImage } from '../graph/graphExport';
-import { GRAPH_KIND_COLOR, kindText } from './labels';
+import {
+    GRAPH_KIND_COLOR, TELEMETRY_STATUS_ORDER, kindText,
+    telemetryEdgeSummary, telemetryStatusDashed, telemetryStatusHexColor
+} from './labels';
 import { GRAPH_COLUMN_GAP, graphPositions, updatedGraphPositions } from './graphLayout';
+
+const TELEMETRY_EDGE_STYLES = [
+    { status: 'fired', color: '#00b42a', width: 3.4, lineStyle: 'solid', opacity: 0.95 },
+    { status: 'missed', color: '#f53f3f', width: 3.4, lineStyle: 'dashed', opacity: 0.95, dash: [8, 4] },
+    { status: 'pending', color: '#f7ba1e', width: 3.2, lineStyle: 'dotted', opacity: 0.95 },
+    { status: 'suppressed', color: '#722ed1', width: 2.8, lineStyle: 'dashed', opacity: 0.78, dash: [2, 5] },
+    { status: 'partial', color: '#ff7d00', width: 4.6, lineStyle: 'solid', opacity: 0.9 },
+    { status: 'not_monitored', color: '#86909c', width: 2, lineStyle: 'dotted', opacity: 0.62 }
+].map(({ status, color, width, lineStyle, opacity, dash }) => ({
+    selector: `edge.overlay.telemetry-${status}`,
+    style: {
+        'line-color': color,
+        'target-arrow-color': color,
+        width,
+        'line-style': lineStyle,
+        'line-dash-pattern': dash || [6, 3],
+        opacity
+    }
+}));
 
 const STYLE = [
     {
@@ -50,11 +72,26 @@ const STYLE = [
     { selector: 'edge[projection = "archive"]', style: { 'line-style': 'dashed' } },
     { selector: 'edge[projection = "details"]', style: { 'line-style': 'dotted' } },
     { selector: 'edge.cross-link', style: { opacity: 0.31 } },
+    ...TELEMETRY_EDGE_STYLES,
     { selector: 'node.dim', style: { opacity: 0.32 } },
     { selector: 'edge.dim', style: { opacity: 0.12 } },
     {
         selector: 'edge.related',
         style: { width: 2.8, opacity: 1, 'z-index': 2 }
+    },
+    {
+        selector: 'edge.overlay.telemetry.related',
+        style: {
+            label: 'data(telemetryLabel)',
+            'font-size': 9,
+            color: '#1f2329',
+            'text-background-color': '#ffffff',
+            'text-background-opacity': 0.86,
+            'text-background-padding': '2px',
+            'text-rotation': 'autorotate',
+            'text-wrap': 'ellipsis',
+            'text-max-width': 140
+        }
     },
     { selector: '.hidden', style: { display: 'none' } }
 ];
@@ -68,7 +105,7 @@ function fitGraph(cy) {
     if (cy.zoom() > 1) cy.zoom(1).center(nodes);
 }
 
-function graphElements(model, positions) {
+function graphElements(model, positions, t) {
     return [
         ...[...model.nodes.values()].map(node => ({
             data: {
@@ -85,10 +122,17 @@ function graphElements(model, positions) {
             if (dx !== 0) classes.push(dx > 0 ? 'forward' : 'backward');
             if (dx > 0 && model.layoutEdges.has(edge.id)) classes.push(dx > GRAPH_COLUMN_GAP * 1.5 ? 'long-flow' : 'flow');
             if (!model.layoutEdges.has(edge.id)) classes.push('cross-link');
+            const telemetryStatus = edge.telemetry
+                ? (TELEMETRY_STATUS_ORDER.includes(edge.telemetry.alert_status) ? edge.telemetry.alert_status : 'not_monitored')
+                : '';
+            if (telemetryStatus) classes.push('telemetry', `telemetry-${telemetryStatus}`);
             return {
                 data: {
                     ...edge, projection: edge.projection || '',
-                    bend: target.y < source.y ? -28 : 28
+                    bend: target.y < source.y ? -28 : 28,
+                    telemetryStatus,
+                    telemetryLabel: edge.telemetry ? telemetryEdgeSummary(t, edge.telemetry) : '',
+                    telemetryColor: telemetryStatus ? telemetryStatusHexColor(telemetryStatus) : ''
                 },
                 classes: classes.join(' ')
             };
@@ -96,17 +140,19 @@ function graphElements(model, positions) {
     ];
 }
 
-export default function GraphCanvas({ model, graphKey, selectedId, showAll, locate, onSelect, chartRef }) {
+export default function GraphCanvas({
+    model, graphKey, selectedId, showAll, locate, onSelect, chartRef, controlOverlay = true
+}) {
     const t = useT();
     const containerRef = useRef(null);
     const layerRef = useRef(null);
-    const controlsRef = useRef({ model, selectedId, showAll, locate, onSelect, t });
+    const controlsRef = useRef({ model, selectedId, showAll, locate, onSelect, t, controlOverlay });
     const [cards, setCards] = useState([]);
 
     useEffect(() => {
-        controlsRef.current = { model, selectedId, showAll, locate, onSelect, t };
+        controlsRef.current = { model, selectedId, showAll, locate, onSelect, t, controlOverlay };
         chartRef.current?.sync();
-    }, [model, selectedId, showAll, locate, onSelect, t, chartRef]);
+    }, [model, selectedId, showAll, locate, onSelect, t, chartRef, controlOverlay]);
 
     useEffect(() => {
         const container = containerRef.current;
@@ -122,6 +168,7 @@ export default function GraphCanvas({ model, graphKey, selectedId, showAll, loca
         let unbindWheel;
         let anchorId;
         let appliedModel;
+        let appliedT;
         let centeredRequest;
         let previousSelection;
         let previousShowAll = controlsRef.current.showAll;
@@ -146,7 +193,7 @@ export default function GraphCanvas({ model, graphKey, selectedId, showAll, loca
                 })));
             };
             const syncSelection = () => {
-                const { model, selectedId, showAll, locate } = controlsRef.current;
+                const { model, selectedId, showAll, locate, controlOverlay } = controlsRef.current;
                 const selected = selectedNode();
                 const related = selected?.connectedEdges() || cy.collection();
                 const neighbors = related.connectedNodes();
@@ -161,6 +208,7 @@ export default function GraphCanvas({ model, graphKey, selectedId, showAll, loca
                     });
                     cy.edges().forEach(edge => {
                         const incident = related.has(edge);
+                        edge.toggleClass('overlay', Boolean(controlOverlay) && edge.hasClass('telemetry'));
                         edge.toggleClass('related', incident);
                         edge.toggleClass('dim', Boolean(selected && !incident));
                         edge.toggleClass('hidden', !showAll && model.dense && !model.backbone.has(edge.id()) && !incident);
@@ -179,21 +227,22 @@ export default function GraphCanvas({ model, graphKey, selectedId, showAll, loca
                 updateCards();
             };
             const sync = (reset = false) => {
-                const { model } = controlsRef.current;
+                const { model, t } = controlsRef.current;
                 const initial = !appliedModel;
-                if (reset || model !== appliedModel) {
+                if (reset || model !== appliedModel || t !== appliedT) {
                     const positions = reset ? graphPositions(model) : updatedGraphPositions(
                         model, new Map(cy.nodes().map(node => [node.id(), node.position()]))
                     );
                     appliedModel = model;
+                    appliedT = t;
                     anchorId = [...model.nodes.values()].find(node => node.kind === 'goal')?.id;
-                    cy.json({ elements: graphElements(model, positions) });
+                    cy.json({ elements: graphElements(model, positions, t) });
                 }
                 syncSelection();
                 if (reset || (initial && !centeredRequest)) fitGraph(cy);
             };
             const exportImage = async (format = 'png', filename = 'exploration-graph') => {
-                const { model: currentModel, selectedId: activeId, t } = controlsRef.current;
+                const { model: currentModel, selectedId: activeId, t, controlOverlay: overlayOn } = controlsRef.current;
                 try {
                     const exportNodes = [];
                     cy.nodes(':visible').forEach(cyNode => {
@@ -219,13 +268,19 @@ export default function GraphCanvas({ model, graphKey, selectedId, showAll, loca
                     const exportEdges = [];
                     cy.edges(':visible').forEach(cyEdge => {
                         const data = cyEdge.data();
+                        const status = data.telemetryStatus || '';
+                        const showTelemetry = Boolean(overlayOn) && Boolean(status);
+                        const relationLabel = data.relation
+                            ? t(`deepAssessments.graphRelations.${data.relation}`, null, data.relation)
+                            : '';
                         exportEdges.push({
                             source: data.source,
                             target: data.target,
-                            color: data.color,
-                            label: data.relation ? t(`deepAssessments.graphRelations.${data.relation}`, null, data.relation) : '',
-                            dashed: Boolean(data.projection),
-                            active: cyEdge.hasClass('related')
+                            color: showTelemetry ? telemetryStatusHexColor(status) : data.color,
+                            label: showTelemetry ? (data.telemetryLabel || relationLabel) : relationLabel,
+                            dashed: Boolean(data.projection) || (showTelemetry && telemetryStatusDashed(status)),
+                            active: cyEdge.hasClass('related'),
+                            forceLabel: showTelemetry
                         });
                     });
                     await exportGraphImage({

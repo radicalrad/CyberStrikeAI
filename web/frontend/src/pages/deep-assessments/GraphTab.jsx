@@ -7,7 +7,14 @@ import { useInterval, useResource } from '../../components/hooks';
 import { SectionCard, ErrorBanner, JsonViewer, KeyValueList, toastError } from '../../components/ui';
 import { formatDateTime } from '../../lib/format';
 import { GraphNodeIcon } from '../../components/graph-card';
-import { GRAPH_KIND_COLOR, kindText, stateText, truncateText } from './labels';
+import {
+    GRAPH_KIND_COLOR, TELEMETRY_STATUS_ORDER, formatDwellDelta, kindText, stateText,
+    telemetryStatusColor, telemetryStatusText, truncateText
+} from './labels';
+import {
+    TelemetryDispositionTag, TelemetryEventStatusTag, TelemetryLinkMethodTag,
+    TelemetryProvenanceTag, TelemetryStatusTag
+} from './TelemetryTags';
 import LineageReader from '../graph/LineageReader';
 import { makeLineage } from '../graph/lineage';
 import GraphCanvas from './GraphCanvas';
@@ -16,12 +23,33 @@ import { prepareGraph } from './graphLayout';
 
 const { Text, Paragraph } = Typography;
 
+function summarizeNodeTelemetry(detail) {
+    const observations = Array.isArray(detail?.observations) ? detail.observations : [];
+    const alerts = Array.isArray(detail?.alerts) ? detail.alerts : [];
+    const techniques = Array.isArray(detail?.techniques) ? detail.techniques : [];
+    const methodsByAlert = new Map();
+    const addMethod = (eventId, method) => {
+        if (!eventId || !method) return;
+        const methods = methodsByAlert.get(eventId) || new Set();
+        methods.add(method);
+        methodsByAlert.set(eventId, methods);
+    };
+    observations.forEach(obs => (obs.links || []).forEach(link => {
+        addMethod(link.event_id || link.event?.id, link.link_method);
+    }));
+    alerts.forEach(alert => (alert.links || []).forEach(link => {
+        addMethod(alert.id, link.link_method);
+    }));
+    return { observations, alerts, techniques, methodsByAlert };
+}
+
 export default function GraphTab({
     id, task, reloadToken, onGoIntents, autoRefresh, onAutoRefreshChange, onRefreshTask, refreshPaused
 }) {
     const t = useT();
     const [view, setView] = useState('lineage');
     const [scope, setScope] = useState('');
+    const [controlOverlay, setControlOverlay] = useState(true);
     const [offset, setOffset] = useState(0);
     const [selectedId, setSelectedId] = useState('');
     const [showAll, setShowAll] = useState(false);
@@ -64,6 +92,10 @@ export default function GraphTab({
     const graph = matchedGraph || (reading && lastLineageRef.current.id === id ? lastLineageRef.current.graph : null);
     const lineage = useMemo(() => (reading ? makeLineage(graph?.nodes || [], graph?.edges || [], false, t) : null), [reading, graph, t]);
     const model = useMemo(() => prepareGraph(reading ? null : matchedGraph), [reading, matchedGraph]);
+    const hasTelemetryEdges = useMemo(
+        () => model.edges.some(edge => Boolean(edge.telemetry && edge.telemetry.alert_status)),
+        [model]
+    );
     const nodes = graph?.nodes || [];
     const collapsedNodes = model.overview.size ? model.nodes.size - model.overview.size : 0;
     const canExpand = model.dense && (collapsedNodes > 0 || model.edges.length > model.backbone.size);
@@ -196,6 +228,7 @@ export default function GraphTab({
                 backbone: model.backbone.size,
                 total: model.edges.length
             }, "Backbone {{backbone}} / {{total}} edges");
+    const nodeTelemetry = node?.telemetry ? summarizeNodeTelemetry(node.telemetry) : null;
 
     return (
         <div className="assessment-tab">
@@ -227,6 +260,17 @@ export default function GraphTab({
                             <Button size="small" theme="borderless" onClick={() => { setScope(''); setOffset(0); }}>
                                 {t('deepAssessments.graphPanel.backToFull', null, "Back to full graph")}
                             </Button>
+                        </Space>
+                    ) : null}
+                    {!reading ? (
+                        <Space spacing={6}>
+                            <Text size="small" type="tertiary">{t('deepAssessments.graphPanel.controlOverlay', null, "Control overlay")}</Text>
+                            <Switch
+                                size="small"
+                                aria-label={t('deepAssessments.graphPanel.controlOverlayAria', null, "Toggle control efficacy overlay on graph edges")}
+                                checked={controlOverlay}
+                                onChange={setControlOverlay}
+                            />
                         </Space>
                     ) : null}
                     <Space spacing={6}>
@@ -298,6 +342,7 @@ export default function GraphTab({
                                     locate={locate}
                                     onSelect={selectNode}
                                     chartRef={chartRef}
+                                    controlOverlay={controlOverlay}
                                 />
                             )}
                             {selectedId ? (
@@ -340,6 +385,80 @@ export default function GraphTab({
                                                         { label: t('deepAssessments.updatedAt', null, "Updated"), value: formatDateTime(node.updated_at) }
                                                     ]}
                                                 />
+                                                {node.telemetry && nodeTelemetry ? (
+                                                    <section className="assessment-section assessment-node-telemetry">
+                                                        <div className="assessment-telemetry-head">
+                                                            <Text strong>{t('deepAssessments.graphPanel.controlEfficacy', null, "Control efficacy")}</Text>
+                                                            <Space wrap spacing={4}>
+                                                                <TelemetryStatusTag status={node.telemetry.alert_status} />
+                                                                <Text type="tertiary" size="small">
+                                                                    {t('deepAssessments.graphPanel.telemetryDwell', null, "Dwell delta")}: {formatDwellDelta(t, node.telemetry.dwell_delta_ms)}
+                                                                </Text>
+                                                            </Space>
+                                                        </div>
+                                                        {nodeTelemetry.techniques.length ? (
+                                                            <div className="assessment-telemetry-chips">
+                                                                {nodeTelemetry.techniques.map(tech => (
+                                                                    <Tag
+                                                                        key={tech.id}
+                                                                        size="small"
+                                                                        color={telemetryStatusColor(tech.alert_status)}
+                                                                        title={tech.title || tech.id}
+                                                                    >
+                                                                        {`${tech.id}${tech.title ? ` · ${tech.title}` : ''} · ${telemetryStatusText(t, tech.alert_status)}`}
+                                                                    </Tag>
+                                                                ))}
+                                                            </div>
+                                                        ) : (
+                                                            <Text type="tertiary" size="small">{t('deepAssessments.graphPanel.telemetryNoTechniques', null, "No technique telemetry for this node.")}</Text>
+                                                        )}
+                                                        {nodeTelemetry.observations.length ? (
+                                                            <div className="assessment-telemetry-list">
+                                                                <Text size="small" type="tertiary">{t('deepAssessments.graphPanel.telemetryObservations', null, "Observations")}</Text>
+                                                                {nodeTelemetry.observations.map(obs => (
+                                                                    <div key={obs.id} className="assessment-telemetry-item">
+                                                                        <Space wrap spacing={4}>
+                                                                            <TelemetryStatusTag status={obs.alert_status} />
+                                                                            <Text size="small" strong>{obs.technique_id || obs.technique?.id || '—'}</Text>
+                                                                            {obs.technique?.title ? <Text size="small" type="tertiary">{obs.technique.title}</Text> : null}
+                                                                            <TelemetryProvenanceTag provenance={obs.provenance} />
+                                                                        </Space>
+                                                                        <Text size="small" type="tertiary">
+                                                                            {t('deepAssessments.graphPanel.telemetryObservationMeta', {
+                                                                                step: obs.step_id || '—',
+                                                                                call: obs.call_id || '—',
+                                                                                dwell: formatDwellDelta(t, obs.dwell_delta_ms)
+                                                                            }, "Step {{step}} · Call {{call}} · Dwell {{dwell}}")}
+                                                                        </Text>
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        ) : null}
+                                                        {nodeTelemetry.alerts.length ? (
+                                                            <div className="assessment-telemetry-list">
+                                                                <Text size="small" type="tertiary">{t('deepAssessments.graphPanel.telemetryAlerts', null, "Linked alerts")}</Text>
+                                                                {nodeTelemetry.alerts.map(alert => {
+                                                                    const methods = [...(nodeTelemetry.methodsByAlert.get(alert.id) || [])];
+                                                                    return (
+                                                                        <div key={alert.id} className="assessment-telemetry-item">
+                                                                            <Space wrap spacing={4}>
+                                                                                <TelemetryEventStatusTag status={alert.status} />
+                                                                                <TelemetryDispositionTag disposition={alert.disposition} />
+                                                                                <Text size="small" strong>
+                                                                                    {alert.rule_name || alert.rule_id || alert.external_id || t('deepAssessments.controlEfficacy.alertFallback', null, "Alert")}
+                                                                                </Text>
+                                                                            </Space>
+                                                                            <Space wrap spacing={4}>
+                                                                                <Text size="small" type="tertiary">{formatDateTime(alert.fired_at)}</Text>
+                                                                                {methods.map(method => <TelemetryLinkMethodTag key={method} method={method} />)}
+                                                                            </Space>
+                                                                        </div>
+                                                                    );
+                                                                })}
+                                                            </div>
+                                                        ) : null}
+                                                    </section>
+                                                ) : null}
                                                 {relations.length ? (
                                                     <section className="assessment-section">
                                                         <Text strong>{t('deepAssessments.graphPanel.relatedNodes', null, "Related nodes")}</Text>
@@ -443,6 +562,21 @@ export default function GraphTab({
                                 {model.legend.map(({ key, fallback, color }) => (
                                     <span key={key}><i aria-hidden="true" style={{ backgroundColor: color }} /><span>{t(key, null, fallback)}</span></span>
                                 ))}
+                            </div>
+                        ) : null}
+                        {!reading && controlOverlay && hasTelemetryEdges ? (
+                            <div className="assessment-telemetry-legend-wrap">
+                                <div className="assessment-graph-legend assessment-telemetry-legend" role="group" aria-label={t('deepAssessments.graphPanel.controlOverlayLegend', null, "Control efficacy overlay legend")}>
+                                    {TELEMETRY_STATUS_ORDER.map(status => (
+                                        <span key={status} className="assessment-telemetry-legend-item" data-status={status}>
+                                            <i aria-hidden="true" />
+                                            <span>{telemetryStatusText(t, status)}</span>
+                                        </span>
+                                    ))}
+                                </div>
+                                <Text size="small" type="tertiary">
+                                    {t('deepAssessments.graphPanel.controlOverlayLegendNote', null, "Edge color and line style show alert status; select a node to inspect techniques, observations, and linked alerts.")}
+                                </Text>
                             </div>
                         ) : null}
                     </>
