@@ -13,6 +13,7 @@ import {
     Drawer, DataTable, ErrorBanner, KeyValueList, MarkdownView, confirmAction, toastError, toastSuccess
 } from '../../components/ui';
 import { formatDateTime } from '../../lib/format';
+import { agentProfileOptions, useAgentProfiles } from '../../lib/agent-profiles';
 import {
     durationText, errorProp, errText, taskStatusView, agentModeLabel, queueStats, queueStatusView,
     hitlPolicyLabel, hitlPolicyOptions, agentModeOptions, scheduleModeOptions
@@ -45,9 +46,10 @@ export default function QueueDetailDrawer({ queueId, visible, canWrite, canDelet
         visible: false, scheduleMode: 'manual', cronExpr: '', scheduleEnabled: true, saving: false
     });
     const [metaModal, setMetaModal] = useState({
-        visible: false, title: '', role: '', agentMode: 'single', hitlPolicy: '', concurrency: 1, saving: false
+        visible: false, title: '', role: '', agentMode: 'single', agentProfile: '', hitlPolicy: '', concurrency: 1, saving: false
     });
     const [roles, setRoles] = useState([]);
+    const agentProfiles = useAgentProfiles();
 
     const detail = useResource(
         () => (queueId ? api.get(`/batch-tasks/${queueId}`) : Promise.resolve(null)),
@@ -140,6 +142,7 @@ export default function QueueDetailDrawer({ queueId, visible, canWrite, canDelet
             title: queue.title || '',
             role: queue.role || '',
             agentMode: queue.agentMode || 'single',
+            agentProfile: queue.agentProfile || '',
             hitlPolicy: queue.hitlPolicy || '',
             concurrency: queue.concurrency || 1,
             saving: false
@@ -158,6 +161,8 @@ export default function QueueDetailDrawer({ queueId, visible, canWrite, canDelet
                 title: metaModal.title.trim(),
                 role: metaModal.role || '',
                 agentMode: metaModal.agentMode || 'single',
+                ...(agentProfiles.ready && (agentProfiles.profiles.length > 0 || queue?.agentProfile)
+                    ? { agentProfile: metaModal.agentMode !== 'single' ? metaModal.agentProfile || '' : '' } : {}),
                 hitlPolicy: metaModal.hitlPolicy || '',
                 concurrency
             });
@@ -448,6 +453,9 @@ export default function QueueDetailDrawer({ queueId, visible, canWrite, canDelet
                             { label: t('tasks.queueIdLabel', null, "Queue ID"), value: <code>{queue.id}</code> },
                             { label: t('tasks.createdTimeLabel', null, "Created at"), value: formatDateTime(queue.createdAt) },
                             { label: t('batchImportModal.agentMode', null, "Agent mode"), value: agentModeLabel(queue.agentMode, t) },
+                            queue.agentProfile
+                                ? { label: t('agentProfiles.label', null, "Orchestration profile"), value: (agentProfiles.profiles.find(item => item.id === queue.agentProfile)?.name) || queue.agentProfile }
+                                : null,
                             { label: t('batchQueueDetailModal.role', null, "Role"), value: queue.role || t('batchImportModal.defaultRole', null, "Default") },
                             { label: t('tasks.projectLabel', null, "Project"), value: queue.projectId || '—' },
                             {
@@ -605,9 +613,21 @@ export default function QueueDetailDrawer({ queueId, visible, canWrite, canDelet
                             value={metaModal.agentMode}
                             style={{ width: '100%' }}
                             optionList={agentModeOptions(t)}
-                            onChange={value => setMetaModal(prev => ({ ...prev, agentMode: value }))}
+                            onChange={value => setMetaModal(prev => ({ ...prev, agentMode: value, agentProfile: '' }))}
                         />
                     </div>
+                    {metaModal.agentMode !== 'single' && agentProfiles.profiles.some(item => item.mode === metaModal.agentMode) && (
+                        <div className="task-form-field">
+                            <Text strong size="small">{t('agentProfiles.label', null, 'Orchestration profile')}</Text>
+                            <Select
+                                aria-label={t('agentProfiles.label', null, 'Orchestration profile')}
+                                value={metaModal.agentProfile}
+                                style={{ width: '100%' }}
+                                optionList={agentProfileOptions(agentProfiles.profiles, t, { mode: metaModal.agentMode, currentId: metaModal.agentProfile })}
+                                onChange={value => setMetaModal(prev => ({ ...prev, agentProfile: value || '' }))}
+                            />
+                        </div>
+                    )}
                     <div className="task-form-field">
                         <Text strong size="small">{t('batchImportModal.hitlPolicy', null, "Tool approval")}</Text>
                         <Select

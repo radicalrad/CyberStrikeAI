@@ -216,7 +216,7 @@ test('switching languages updates labels without resetting a filter or rewriting
     const main = await visit(page, 'knowledge-retrieval-logs');
     await main.getByPlaceholder(catalog('zh-CN').retrievalLogs.filterByConversation).fill('sample');
     let previous = 'zh-CN';
-    for (const [lang, label] of [['en-US', 'English'], ['ru-RU', 'Русский'], ['ar-SA', 'العربية'], ['zh-CN', '简体中文']]) {
+    for (const [lang, label] of [['en-US', 'English'], ['ru-RU', 'Русский'], ['ar-SA', 'العربية'], ['zh-CN', 'Chinese (Simplified)']]) {
         await page.getByRole('button', { name: previous, exact: true }).click();
         await page.getByRole('menuitem', { name: label, exact: true }).click();
         await expect(main.locator('.cs-page-title')).toHaveText(catalog(lang).nav.knowledgeRetrievalLogs);
@@ -320,7 +320,7 @@ test('a temporary language file error uses English and does not poison subsequen
     const main = await visit(page, 'knowledge-retrieval-logs');
     for (const [previous, choice, selected, displayed] of [
         ['zh-CN', 'Русский', 'ru-RU', 'en-US'],
-        ['ru-RU', '简体中文', 'zh-CN', 'zh-CN'],
+        ['ru-RU', 'Chinese (Simplified)', 'zh-CN', 'zh-CN'],
         ['zh-CN', 'Русский', 'ru-RU', 'ru-RU']
     ]) {
         await page.getByRole('button', { name: previous, exact: true }).click();

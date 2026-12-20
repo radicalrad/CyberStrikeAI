@@ -193,6 +193,9 @@ func TestProjectDeletionRollbackAndRetry(t *testing.T) {
 	if err := db.DeleteProject(p.ID); !errors.Is(err, ErrProjectCleanupPending) {
 		t.Fatalf("pending cleanup: %v", err)
 	}
+	if err := db.retryProjectDeletions(); !errors.Is(err, ErrProjectCleanupPending) {
+		t.Fatalf("retry must stay pending while the mount is invalid: %v", err)
+	}
 	if _, err := os.Stat(filepath.Join(other, p.ID)); err != nil {
 		t.Fatal(err)
 	}
@@ -210,7 +213,9 @@ func TestProjectDeletionRollbackAndRetry(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer reopened.Close()
-	reopened.retryProjectDeletions()
+	if err := reopened.retryProjectDeletions(); err != nil {
+		t.Fatalf("retry after reopen: %v", err)
+	}
 	if _, err := os.Stat(dir); !errors.Is(err, os.ErrNotExist) {
 		var pending int
 		_ = reopened.QueryRow("SELECT count(*) FROM project_deletion_cleanup").Scan(&pending)

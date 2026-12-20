@@ -6,7 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { activateLocale, createTranslator } from './messages.js';
 
 export const LANGUAGES = [
-    { id: 'zh-CN', label: '简体中文' },
+    { id: 'zh-CN', label: 'Chinese (Simplified)' },
     { id: 'en-US', label: 'English' },
     { id: 'ru-RU', label: 'Русский' },
     { id: 'ar-SA', label: 'العربية' }

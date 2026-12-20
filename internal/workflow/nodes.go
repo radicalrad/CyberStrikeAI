@@ -198,6 +198,10 @@ func runAgentNode(ctx context.Context, args RunArgs, node graphNode, state *Work
 			args.SystemPromptExtra,
 		)
 	default:
+		// agent_profile: optional orchestration profile (main agent ID); its orchestration mode overrides agent_mode and it may only delegate to sub-agents in its allowlist.
+		if profileID := strings.TrimSpace(cfgString(node.Config, "agent_profile")); profileID != "" {
+			ctx = multiagent.WithAgentProfile(ctx, profileID)
+		}
 		result, err = multiagent.RunMultiAgent(
 			ctx,
 			args.AppCfg,

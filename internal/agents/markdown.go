@@ -1,4 +1,8 @@
-// Package agents loads Markdown agent definitions from the agents/ directory (sub-agents plus an optional main orchestrator.md / kind: orchestrator).
+// Package agents loads Markdown agent definitions from the agents/ directory: sub-agents plus any number of main agents (orchestration profiles).
+//
+// Each main agent file is an orchestration profile (agent profile): it declares its orchestration mode (mode),
+// its own instruction, and an optional sub-agent allowlist (subagents). Each mode has at most one default main agent;
+// when no profile is explicitly selected, the default main agent is used, preserving the legacy single-main-agent behavior.
 package agents
 
 import (
@@ -14,14 +18,21 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// OrchestratorMarkdownFilename is the fixed filename: when present it is treated as the Deep main orchestrator definition and is excluded from the sub-agent list.
+// OrchestratorMarkdownFilename is the fixed filename: when present it is treated as the Deep mode default main agent.
 const OrchestratorMarkdownFilename = "orchestrator.md"
 
-// OrchestratorPlanExecuteMarkdownFilename is the dedicated Markdown filename for the plan_execute mode main orchestrator (planning side).
+// OrchestratorPlanExecuteMarkdownFilename is the dedicated Markdown filename for the plan_execute mode default main agent (planning side).
 const OrchestratorPlanExecuteMarkdownFilename = "orchestrator-plan-execute.md"
 
-// OrchestratorSupervisorMarkdownFilename is the dedicated Markdown filename for the supervisor mode main orchestrator.
+// OrchestratorSupervisorMarkdownFilename is the dedicated Markdown filename for the supervisor mode default main agent.
 const OrchestratorSupervisorMarkdownFilename = "orchestrator-supervisor.md"
+
+// Orchestration modes.
+const (
+	ModeDeep        = "deep"
+	ModePlanExecute = "plan_execute"
+	ModeSupervisor  = "supervisor"
+)
 
 // FrontMatter corresponds to the Markdown file header fields (matching the documentation examples).
 type FrontMatter struct {
@@ -31,84 +42,153 @@ type FrontMatter struct {
 	Tools         interface{} `yaml:"tools"` // string "A, B" or []string
 	MaxIterations int         `yaml:"max_iterations"`
 	BindRole      string      `yaml:"bind_role,omitempty"`
-	Kind          string      `yaml:"kind,omitempty"` // orchestrator = main orchestrator (can also be identified by the filename orchestrator.md alone)
+	Kind          string      `yaml:"kind,omitempty"`      // orchestrator = main agent (also accepts plan_execute / supervisor shorthand)
+	Mode          string      `yaml:"mode,omitempty"`      // Main agent: deep | plan_execute | supervisor
+	SubAgents     interface{} `yaml:"subagents,omitempty"` // Main agent: sub-agent IDs it may delegate to; empty means all
+	Default       bool        `yaml:"default,omitempty"`   // Main agent: whether it is the default main agent for its mode
 }
 
-// OrchestratorMarkdown is the main orchestrator (Deep coordinator) definition parsed from the agents directory.
+// OrchestratorMarkdown is a main agent (orchestration profile) definition parsed from the agents directory.
 type OrchestratorMarkdown struct {
 	Filename      string
-	AgentName     string // written to deep.Config.Name and used for streaming event filtering
+	AgentName     string // Orchestration profile ID; used for streaming event filtering
 	DisplayName   string
 	Description   string
 	Instruction   string
 	MaxIterations int
+	Mode          string   // deep | plan_execute | supervisor
+	SubAgents     []string // Sub-agent allowlist; empty means all
+	Default       bool     // Explicitly declared default: true in the file
+	IsDefault     bool     // Whether this is the effective default main agent for its mode after parsing
+	Fixed         bool     // Whether this uses a fixed filename (orchestrator*.md)
 }
 
-// MarkdownDirLoad is the result of a single scan of the agents directory (sub-agents exclude main orchestrator files).
+// MarkdownDirLoad is the result of a single scan of the agents directory (sub-agents exclude main agent files).
 type MarkdownDirLoad struct {
 	SubAgents               []config.MultiAgentSubConfig
-	Orchestrator            *OrchestratorMarkdown // Deep main orchestrator
-	OrchestratorPlanExecute *OrchestratorMarkdown // plan_execute planning orchestrator
-	OrchestratorSupervisor  *OrchestratorMarkdown // supervisor supervising orchestrator
-	FileEntries             []FileAgent           // includes the main orchestrator and all sub-agents, for the management API listing
+	Orchestrator            *OrchestratorMarkdown   // Deep default main agent
+	OrchestratorPlanExecute *OrchestratorMarkdown   // plan_execute default main agent
+	OrchestratorSupervisor  *OrchestratorMarkdown   // supervisor default main agent
+	Profiles                []*OrchestratorMarkdown // All valid main agents (orchestration profiles), sorted by filename
+	FileEntries             []FileAgent             // Includes the main agents and all sub-agents for the management API listing
+	Warnings                []string                // Non-fatal warnings (parse failures, duplicate IDs, multiple defaults, etc.)
 }
 
-// OrchestratorMarkdownKind returns the main orchestrator type by fixed filename: deep, plan_execute, or supervisor; otherwise it returns an empty string.
+// Profile finds an orchestration profile by ID (case-insensitive).
+func (l *MarkdownDirLoad) Profile(id string) *OrchestratorMarkdown {
+	id = strings.TrimSpace(id)
+	if l == nil || id == "" {
+		return nil
+	}
+	for _, p := range l.Profiles {
+		if strings.EqualFold(p.AgentName, id) {
+			return p
+		}
+	}
+	return nil
+}
+
+// DefaultProfile returns the default main agent for the given mode; returns nil when absent (runtime uses built-in instruction).
+func (l *MarkdownDirLoad) DefaultProfile(mode string) *OrchestratorMarkdown {
+	if l == nil {
+		return nil
+	}
+	switch NormalizeOrchestratorMode(mode) {
+	case ModePlanExecute:
+		return l.OrchestratorPlanExecute
+	case ModeSupervisor:
+		return l.OrchestratorSupervisor
+	case ModeDeep:
+		return l.Orchestrator
+	}
+	return nil
+}
+
+// NormalizeOrchestratorMode strictly normalizes an orchestration mode; returns "" when empty or unrecognized.
+func NormalizeOrchestratorMode(s string) string {
+	switch strings.TrimSpace(strings.ToLower(s)) {
+	case "deep":
+		return ModeDeep
+	case "plan_execute", "plan-execute", "planexecute":
+		return ModePlanExecute
+	case "supervisor":
+		return ModeSupervisor
+	}
+	return ""
+}
+
+// OrchestratorMarkdownKind returns the main agent type by fixed filename: deep, plan_execute, or supervisor; otherwise returns empty.
 func OrchestratorMarkdownKind(filename string) string {
 	base := filepath.Base(strings.TrimSpace(filename))
 	switch {
 	case strings.EqualFold(base, OrchestratorPlanExecuteMarkdownFilename):
-		return "plan_execute"
+		return ModePlanExecute
 	case strings.EqualFold(base, OrchestratorSupervisorMarkdownFilename):
-		return "supervisor"
+		return ModeSupervisor
 	case strings.EqualFold(base, OrchestratorMarkdownFilename):
-		return "deep"
+		return ModeDeep
 	default:
 		return ""
 	}
 }
 
-// IsOrchestratorMarkdown reports whether the file occupies the **Deep** main orchestrator slot: orchestrator.md, or kind: orchestrator (excluding the dedicated plan_execute / supervisor filenames).
+// ClassifyMarkdownAgent determines whether a file is a main agent and its orchestration mode.
+// Priority: fixed filename > kind shorthand (plan_execute / supervisor) > mode field > deep.
+// A non-empty conflict indicates mode conflicts with filename or kind (rejected on save; resolved by priority with a warning on load).
+func ClassifyMarkdownAgent(filename, kind, mode string) (isOrchestrator bool, resolvedMode string, conflict string) {
+	declared := NormalizeOrchestratorMode(mode)
+	rawMode := strings.TrimSpace(mode)
+	if fixed := OrchestratorMarkdownKind(filename); fixed != "" {
+		if rawMode != "" && declared != fixed {
+			conflict = fmt.Sprintf("file %s is fixed to %s mode and conflicts with mode: %s", filepath.Base(filename), fixed, rawMode)
+		}
+		return true, fixed, conflict
+	}
+	k := strings.TrimSpace(strings.ToLower(kind))
+	switch k {
+	case "orchestrator", "main":
+		if rawMode != "" && declared == "" {
+			return true, ModeDeep, fmt.Sprintf("invalid orchestration mode: %s", rawMode)
+		}
+		if declared == "" {
+			declared = ModeDeep
+		}
+		return true, declared, ""
+	}
+	if implied := NormalizeOrchestratorMode(k); implied != "" {
+		if rawMode != "" && declared != implied {
+			conflict = fmt.Sprintf("kind: %s conflicts with mode: %s", k, rawMode)
+		}
+		return true, implied, conflict
+	}
+	return false, "", ""
+}
+
+// IsOrchestratorMarkdown reports whether the file is a main agent (any orchestration mode).
 func IsOrchestratorMarkdown(filename string, fm FrontMatter) bool {
-	base := filepath.Base(strings.TrimSpace(filename))
-	switch OrchestratorMarkdownKind(base) {
-	case "plan_execute", "supervisor":
-		return false
-	}
-	if strings.EqualFold(base, OrchestratorMarkdownFilename) {
-		return true
-	}
-	return strings.EqualFold(strings.TrimSpace(fm.Kind), "orchestrator")
+	ok, _, _ := ClassifyMarkdownAgent(filename, fm.Kind, fm.Mode)
+	return ok
 }
 
-// IsOrchestratorLikeMarkdown reports whether the file should be shown as an "orchestrator-like" file in the frontend/API.
+// IsOrchestratorLikeMarkdown reports whether the file should appear as an orchestrator-like file in the frontend/API.
 func IsOrchestratorLikeMarkdown(filename string, kind string) bool {
-	if OrchestratorMarkdownKind(filename) != "" {
-		return true
-	}
-	return IsOrchestratorMarkdown(filename, FrontMatter{Kind: kind})
+	ok, _, _ := ClassifyMarkdownAgent(filename, kind, "")
+	return ok
 }
 
-// WantsMarkdownOrchestrator determines before saving whether the file would be treated as a main orchestrator (used for uniqueness validation).
+// WantsMarkdownOrchestrator determines before saving whether the file would be a main agent.
 func WantsMarkdownOrchestrator(filename string, kindField string, raw string) bool {
-	base := filepath.Base(strings.TrimSpace(filename))
-	if OrchestratorMarkdownKind(base) != "" {
-		return true
-	}
-	if strings.EqualFold(strings.TrimSpace(kindField), "orchestrator") {
-		return true
-	}
-	if strings.EqualFold(base, OrchestratorMarkdownFilename) {
+	if IsOrchestratorLikeMarkdown(filename, kindField) {
 		return true
 	}
 	if strings.TrimSpace(raw) == "" {
 		return false
 	}
-	sub, err := ParseMarkdownSubAgent(filename, raw)
+	fm, _, err := parseMarkdownAgentRaw(filename, raw)
 	if err != nil {
 		return false
 	}
-	return strings.EqualFold(strings.TrimSpace(sub.Kind), "orchestrator")
+	return IsOrchestratorMarkdown(filename, fm)
 }
 
 // SplitFrontMatter separates YAML front matter from the body (--- ... ---).
@@ -199,7 +279,7 @@ func SlugID(name string) string {
 	return s
 }
 
-// sanitizeAgentAgentID normalizes the Deep main orchestrator Name in Agent: lowercase ASCII letters, digits, and hyphens, consistent with the default cyberstrike-deep.
+// sanitizeAgentAgentID normalizes the Deep main agent Name: lowercase ASCII, digits, hyphens, matching default cyberstrike-deep.
 func sanitizeAgentAgentID(s string) string {
 	s = strings.TrimSpace(strings.ToLower(s))
 	var b strings.Builder
@@ -233,7 +313,7 @@ func parseMarkdownAgentRaw(filename string, content string) (FrontMatter, string
 	return fm, body, nil
 }
 
-func orchestratorFromParsed(filename string, fm FrontMatter, body string) (*OrchestratorMarkdown, error) {
+func orchestratorFromParsed(filename string, fm FrontMatter, body string, mode string) *OrchestratorMarkdown {
 	display := strings.TrimSpace(fm.Name)
 	if display == "" {
 		display = "Orchestrator"
@@ -242,15 +322,35 @@ func orchestratorFromParsed(filename string, fm FrontMatter, body string) (*Orch
 	if rawID == "" {
 		rawID = SlugID(display)
 	}
-	agentID := sanitizeAgentAgentID(rawID)
 	return &OrchestratorMarkdown{
 		Filename:      filepath.Base(strings.TrimSpace(filename)),
-		AgentName:     agentID,
+		AgentName:     sanitizeAgentAgentID(rawID),
 		DisplayName:   display,
 		Description:   strings.TrimSpace(fm.Description),
 		Instruction:   strings.TrimSpace(body),
 		MaxIterations: fm.MaxIterations,
-	}, nil
+		Mode:          mode,
+		SubAgents:     dedupeIDs(parseToolsField(fm.SubAgents)),
+		Default:       fm.Default,
+		Fixed:         OrchestratorMarkdownKind(filename) != "",
+	}
+}
+
+func dedupeIDs(in []string) []string {
+	if len(in) == 0 {
+		return nil
+	}
+	seen := make(map[string]bool, len(in))
+	out := make([]string, 0, len(in))
+	for _, s := range in {
+		s = strings.TrimSpace(s)
+		if s == "" || seen[s] {
+			continue
+		}
+		seen[s] = true
+		out = append(out, s)
+	}
+	return out
 }
 
 func orchestratorConfigFromOrchestrator(o *OrchestratorMarkdown) config.MultiAgentSubConfig {
@@ -264,6 +364,9 @@ func orchestratorConfigFromOrchestrator(o *OrchestratorMarkdown) config.MultiAge
 		Instruction:   o.Instruction,
 		MaxIterations: o.MaxIterations,
 		Kind:          "orchestrator",
+		Mode:          o.Mode,
+		SubAgents:     append([]string(nil), o.SubAgents...),
+		Default:       o.Default,
 	}
 }
 
@@ -285,6 +388,12 @@ func subAgentFromFrontMatter(filename string, fm FrontMatter, body string) (conf
 	out.MaxIterations = fm.MaxIterations
 	out.BindRole = strings.TrimSpace(fm.BindRole)
 	out.Kind = strings.TrimSpace(fm.Kind)
+	if isOrch, mode, _ := ClassifyMarkdownAgent(filename, fm.Kind, fm.Mode); isOrch {
+		out.Kind = "orchestrator"
+		out.Mode = mode
+		out.SubAgents = dedupeIDs(parseToolsField(fm.SubAgents))
+		out.Default = fm.Default
+	}
 	return out, nil
 }
 
@@ -327,122 +436,202 @@ func collectMarkdownBasenames(dir string) ([]string, error) {
 	return names, nil
 }
 
-// LoadMarkdownAgentsDir scans the agents directory: extracts at most one Deep / plan_execute / supervisor main orchestrator each, plus the remaining sub-agents.
+// LoadMarkdownAgentsDir scans the agents directory: extracts all main agents (orchestration profiles) and sub-agents, and resolves each mode's default main agent.
+// Per-file problems (parse failures, duplicate IDs, multiple defaults) are recorded in Warnings and that file is skipped without affecting other agents.
+// Returns an error only when the directory itself cannot be read.
 func LoadMarkdownAgentsDir(dir string) (*MarkdownDirLoad, error) {
 	out := &MarkdownDirLoad{}
 	names, err := collectMarkdownBasenames(dir)
 	if err != nil {
 		return nil, err
 	}
+	warn := func(format string, args ...any) {
+		out.Warnings = append(out.Warnings, fmt.Sprintf(format, args...))
+	}
+	profileByID := map[string]string{}
 	for _, n := range names {
-		p := filepath.Join(dir, n)
-		b, err := os.ReadFile(p)
+		b, err := os.ReadFile(filepath.Join(dir, n))
 		if err != nil {
 			return nil, err
 		}
 		fm, body, err := parseMarkdownAgentRaw(n, string(b))
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", n, err)
-		}
-		switch OrchestratorMarkdownKind(n) {
-		case "plan_execute":
-			if out.OrchestratorPlanExecute != nil {
-				return nil, fmt.Errorf("agents: only one %s may be defined; already have %s", OrchestratorPlanExecuteMarkdownFilename, out.OrchestratorPlanExecute.Filename)
-			}
-			orch, err := orchestratorFromParsed(n, fm, body)
-			if err != nil {
-				return nil, fmt.Errorf("%s: %w", n, err)
-			}
-			out.OrchestratorPlanExecute = orch
-			out.FileEntries = append(out.FileEntries, FileAgent{
-				Filename:       n,
-				Config:         orchestratorConfigFromOrchestrator(orch),
-				IsOrchestrator: true,
-			})
-			continue
-		case "supervisor":
-			if out.OrchestratorSupervisor != nil {
-				return nil, fmt.Errorf("agents: only one %s may be defined; already have %s", OrchestratorSupervisorMarkdownFilename, out.OrchestratorSupervisor.Filename)
-			}
-			orch, err := orchestratorFromParsed(n, fm, body)
-			if err != nil {
-				return nil, fmt.Errorf("%s: %w", n, err)
-			}
-			out.OrchestratorSupervisor = orch
-			out.FileEntries = append(out.FileEntries, FileAgent{
-				Filename:       n,
-				Config:         orchestratorConfigFromOrchestrator(orch),
-				IsOrchestrator: true,
-			})
+			warn("%s: %v (skipped)", n, err)
+			out.FileEntries = append(out.FileEntries, FileAgent{Filename: n, Config: config.MultiAgentSubConfig{Name: n}, Error: err.Error()})
 			continue
 		}
-		if IsOrchestratorMarkdown(n, fm) {
-			if out.Orchestrator != nil {
-				return nil, fmt.Errorf("agents: only one main orchestrator (Deep coordinator) may be defined; already have %s, and %s conflicts with it", out.Orchestrator.Filename, n)
+		isOrch, mode, conflict := ClassifyMarkdownAgent(n, fm.Kind, fm.Mode)
+		if isOrch {
+			if conflict != "" {
+				warn("%s: %s; loaded in %s mode", n, conflict, mode)
 			}
-			orch, err := orchestratorFromParsed(n, fm, body)
-			if err != nil {
-				return nil, fmt.Errorf("%s: %w", n, err)
+			orch := orchestratorFromParsed(n, fm, body, mode)
+			entry := FileAgent{Filename: n, Config: orchestratorConfigFromOrchestrator(orch), IsOrchestrator: true}
+			key := strings.ToLower(orch.AgentName)
+			if other, dup := profileByID[key]; dup {
+				msg := fmt.Sprintf("main agent ID %s is already used by %s", orch.AgentName, other)
+				warn("%s: %s (skipped)", n, msg)
+				entry.Error = msg
+				out.FileEntries = append(out.FileEntries, entry)
+				continue
 			}
-			out.Orchestrator = orch
-			out.FileEntries = append(out.FileEntries, FileAgent{
-				Filename:       n,
-				Config:         orchestratorConfigFromOrchestrator(orch),
-				IsOrchestrator: true,
-			})
+			profileByID[key] = n
+			out.Profiles = append(out.Profiles, orch)
+			out.FileEntries = append(out.FileEntries, entry)
 			continue
 		}
 		sub, err := subAgentFromFrontMatter(n, fm, body)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", n, err)
+			warn("%s: %v (skipped)", n, err)
+			out.FileEntries = append(out.FileEntries, FileAgent{Filename: n, Config: config.MultiAgentSubConfig{Name: n}, Error: err.Error()})
+			continue
 		}
 		out.SubAgents = append(out.SubAgents, sub)
-		out.FileEntries = append(out.FileEntries, FileAgent{Filename: n, Config: sub, IsOrchestrator: false})
+		out.FileEntries = append(out.FileEntries, FileAgent{Filename: n, Config: sub})
+	}
+	for _, mode := range []string{ModeDeep, ModePlanExecute, ModeSupervisor} {
+		def, problems := resolveDefaultProfile(out.Profiles, mode)
+		out.Warnings = append(out.Warnings, problems...)
+		if def == nil {
+			continue
+		}
+		def.IsDefault = true
+		switch mode {
+		case ModeDeep:
+			out.Orchestrator = def
+		case ModePlanExecute:
+			out.OrchestratorPlanExecute = def
+		case ModeSupervisor:
+			out.OrchestratorSupervisor = def
+		}
+	}
+	for i := range out.FileEntries {
+		if p := out.Profile(out.FileEntries[i].Config.ID); p != nil && out.FileEntries[i].IsOrchestrator && out.FileEntries[i].Error == "" {
+			out.FileEntries[i].IsDefault = p.IsDefault
+		}
 	}
 	return out, nil
 }
 
-// ParseMarkdownAgentForEdit preserves the ID, tools, and bound role from the file, avoiding overwriting the file with the orchestrator's runtime configuration.
+// resolveDefaultProfile prefers a fixed filename; otherwise uses the first profile declaring default: true; otherwise uses the sole main agent when the mode has only one.
+func resolveDefaultProfile(profiles []*OrchestratorMarkdown, mode string) (*OrchestratorMarkdown, []string) {
+	var fixed *OrchestratorMarkdown
+	var declared, all []*OrchestratorMarkdown
+	for _, p := range profiles {
+		if p.Mode != mode {
+			continue
+		}
+		all = append(all, p)
+		if p.Fixed {
+			fixed = p
+		} else if p.Default {
+			declared = append(declared, p)
+		}
+	}
+	var problems []string
+	switch {
+	case fixed != nil:
+		for _, d := range declared {
+			problems = append(problems, fmt.Sprintf("%s: declared default main agent for %s, but fixed file %s takes precedence (default ignored)", d.Filename, mode, fixed.Filename))
+		}
+		return fixed, problems
+	case len(declared) > 0:
+		for _, d := range declared[1:] {
+			problems = append(problems, fmt.Sprintf("%s: %s mode already has default main agent %s (default ignored)", d.Filename, mode, declared[0].Filename))
+		}
+		return declared[0], problems
+	case len(all) == 1:
+		return all[0], nil
+	case len(all) > 1:
+		problems = append(problems, fmt.Sprintf("%s mode has %d main agents but no default; built-in instruction is used when no profile is selected", mode, len(all)))
+	}
+	return nil, problems
+}
+
+// ValidateProfileSet performs strict validation before saving and reports ambiguity in default main agents or IDs.
+func ValidateProfileSet(load *MarkdownDirLoad) error {
+	if load == nil {
+		return nil
+	}
+	seen := map[string]string{}
+	for _, p := range load.Profiles {
+		key := strings.ToLower(p.AgentName)
+		if other, ok := seen[key]; ok {
+			return fmt.Errorf("main agent ID %s is used by both %s and %s", p.AgentName, other, p.Filename)
+		}
+		seen[key] = p.Filename
+	}
+	for _, mode := range []string{ModeDeep, ModePlanExecute, ModeSupervisor} {
+		var defaults []string
+		for _, p := range load.Profiles {
+			if p.Mode == mode && (p.Fixed || p.Default) {
+				defaults = append(defaults, p.Filename)
+			}
+		}
+		if len(defaults) > 1 {
+			return fmt.Errorf("%s mode can only have one default main agent, currently: %s", mode, strings.Join(defaults, ", "))
+		}
+	}
+	return nil
+}
+
+// FilterSubAgents filters sub-agents by the orchestration profile allowlist; returns subs unchanged when allow is empty. missing contains IDs not found.
+func FilterSubAgents(subs []config.MultiAgentSubConfig, allow []string) (out []config.MultiAgentSubConfig, missing []string) {
+	if len(allow) == 0 {
+		return subs, nil
+	}
+	byID := make(map[string]config.MultiAgentSubConfig, len(subs))
+	for _, s := range subs {
+		byID[strings.TrimSpace(s.ID)] = s
+	}
+	for _, id := range allow {
+		if s, ok := byID[id]; ok {
+			out = append(out, s)
+		} else {
+			missing = append(missing, id)
+		}
+	}
+	return out, missing
+}
+
+// ParseMarkdownAgentForEdit preserves the file ID, tools, and bind role to avoid writing runtime main-agent config back into the file.
 func ParseMarkdownAgentForEdit(filename, content string) (config.MultiAgentSubConfig, error) {
 	fm, body, err := parseMarkdownAgentRaw(filename, content)
 	if err != nil {
 		return config.MultiAgentSubConfig{}, err
 	}
-	if IsOrchestratorLikeMarkdown(filename, fm.Kind) {
-		if strings.TrimSpace(fm.Name) == "" {
-			fm.Name = "Orchestrator"
-		}
-		if strings.TrimSpace(fm.Kind) == "" {
-			fm.Kind = "orchestrator"
-		}
+	if IsOrchestratorMarkdown(filename, fm) && strings.TrimSpace(fm.Name) == "" {
+		fm.Name = "Orchestrator"
 	}
 	return subAgentFromFrontMatter(filename, fm, body)
 }
 
-// ParseMarkdownSubAgent parses a single Markdown file into a MultiAgentSubConfig.
+// ParseOrchestratorProfile parses a single main-agent file; returns nil for non-main-agent files. A non-empty conflict indicates mode conflicts with filename/kind or is invalid.
+func ParseOrchestratorProfile(filename, content string) (profile *OrchestratorMarkdown, conflict string, err error) {
+	fm, body, err := parseMarkdownAgentRaw(filename, content)
+	if err != nil {
+		return nil, "", err
+	}
+	isOrch, mode, conflict := ClassifyMarkdownAgent(filename, fm.Kind, fm.Mode)
+	if !isOrch {
+		return nil, "", nil
+	}
+	return orchestratorFromParsed(filename, fm, body, mode), conflict, nil
+}
+
+// ParseMarkdownSubAgent parses a single Markdown file into MultiAgentSubConfig (main agents return a normalized orchestration profile).
 func ParseMarkdownSubAgent(filename string, content string) (config.MultiAgentSubConfig, error) {
 	fm, body, err := parseMarkdownAgentRaw(filename, content)
 	if err != nil {
 		return config.MultiAgentSubConfig{}, err
 	}
-	if OrchestratorMarkdownKind(filename) != "" {
-		orch, err := orchestratorFromParsed(filename, fm, body)
-		if err != nil {
-			return config.MultiAgentSubConfig{}, err
-		}
-		return orchestratorConfigFromOrchestrator(orch), nil
-	}
-	if IsOrchestratorMarkdown(filename, fm) {
-		orch, err := orchestratorFromParsed(filename, fm, body)
-		if err != nil {
-			return config.MultiAgentSubConfig{}, err
-		}
-		return orchestratorConfigFromOrchestrator(orch), nil
+	if isOrch, mode, _ := ClassifyMarkdownAgent(filename, fm.Kind, fm.Mode); isOrch {
+		return orchestratorConfigFromOrchestrator(orchestratorFromParsed(filename, fm, body, mode)), nil
 	}
 	return subAgentFromFrontMatter(filename, fm, body)
 }
 
-// LoadMarkdownSubAgents reads all sub-agent .md files in the directory (excluding main orchestrators orchestrator.md / kind: orchestrator).
+// LoadMarkdownSubAgents loads all sub-agent .md files in a directory (excluding main agents).
 func LoadMarkdownSubAgents(dir string) ([]config.MultiAgentSubConfig, error) {
 	load, err := LoadMarkdownAgentsDir(dir)
 	if err != nil {
@@ -451,14 +640,16 @@ func LoadMarkdownSubAgents(dir string) ([]config.MultiAgentSubConfig, error) {
 	return load.SubAgents, nil
 }
 
-// FileAgent is a single Markdown file and its parsed result.
+// FileAgent describes a single Markdown file and its parse result.
 type FileAgent struct {
 	Filename       string
 	Config         config.MultiAgentSubConfig
 	IsOrchestrator bool
+	IsDefault      bool   // Main agent: whether it is the default main agent for its mode
+	Error          string // Non-empty when the file was not loaded
 }
 
-// LoadMarkdownAgentFiles lists all .md files in the directory (including main orchestrators), for the management API.
+// LoadMarkdownAgentFiles lists all .md files in a directory (including main agents) for the management API.
 func LoadMarkdownAgentFiles(dir string) ([]FileAgent, error) {
 	load, err := LoadMarkdownAgentsDir(dir)
 	if err != nil {
@@ -467,7 +658,7 @@ func LoadMarkdownAgentFiles(dir string) ([]FileAgent, error) {
 	return load.FileEntries, nil
 }
 
-// MergeYAMLAndMarkdown merges sub_agents from config.yaml with Markdown definitions: when IDs match, Markdown overrides YAML; entries that exist only in Markdown are appended after the YAML order.
+// MergeYAMLAndMarkdown merges sub_agents from config.yaml with Markdown definitions: Markdown overrides YAML for matching IDs; Markdown-only entries are appended after YAML order.
 func MergeYAMLAndMarkdown(yamlSubs []config.MultiAgentSubConfig, mdSubs []config.MultiAgentSubConfig) []config.MultiAgentSubConfig {
 	mdByID := make(map[string]config.MultiAgentSubConfig)
 	for _, m := range mdSubs {
@@ -503,7 +694,7 @@ func MergeYAMLAndMarkdown(yamlSubs []config.MultiAgentSubConfig, mdSubs []config
 	return out
 }
 
-// EffectiveSubAgents is used by the multi-agent runtime.
+// EffectiveSubAgents returns sub-agents for the multi-agent runtime.
 func EffectiveSubAgents(yamlSubs []config.MultiAgentSubConfig, agentsDir string) ([]config.MultiAgentSubConfig, error) {
 	md, err := LoadMarkdownSubAgents(agentsDir)
 	if err != nil {
@@ -515,7 +706,7 @@ func EffectiveSubAgents(yamlSubs []config.MultiAgentSubConfig, agentsDir string)
 	return MergeYAMLAndMarkdown(yamlSubs, md), nil
 }
 
-// BuildMarkdownFile serializes the config into Markdown that can be written back to disk.
+// BuildMarkdownFile serializes a config into Markdown that can be written back to disk.
 func BuildMarkdownFile(sub config.MultiAgentSubConfig) ([]byte, error) {
 	fm := FrontMatter{
 		Name:          sub.Name,
@@ -524,8 +715,28 @@ func BuildMarkdownFile(sub config.MultiAgentSubConfig) ([]byte, error) {
 		MaxIterations: sub.MaxIterations,
 		BindRole:      sub.BindRole,
 	}
-	if k := strings.TrimSpace(sub.Kind); k != "" {
-		fm.Kind = k
+	kind := strings.TrimSpace(sub.Kind)
+	mode := strings.TrimSpace(sub.Mode)
+	// Compatibility for older frontends that wrote the mode into kind (plan_execute / supervisor).
+	if implied := NormalizeOrchestratorMode(kind); implied != "" {
+		kind = "orchestrator"
+		if mode == "" {
+			mode = implied
+		}
+	}
+	if kind != "" {
+		fm.Kind = kind
+	}
+	if strings.EqualFold(kind, "orchestrator") {
+		if m := NormalizeOrchestratorMode(mode); m != "" {
+			fm.Mode = m
+		} else if mode != "" {
+			fm.Mode = mode // Keep invalid values so save validation reports an error
+		}
+		if ids := dedupeIDs(sub.SubAgents); len(ids) > 0 {
+			fm.SubAgents = ids
+		}
+		fm.Default = sub.Default
 	}
 	if len(sub.RoleTools) > 0 {
 		fm.Tools = sub.RoleTools

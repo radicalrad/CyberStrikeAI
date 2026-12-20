@@ -1,7 +1,7 @@
 import { useId, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Banner, Button, Popover, Select, Tag, TextArea, Tooltip, Typography } from '@douyinfe/semi-ui';
-import { IconArrowUp, IconChevronDown, IconDesktop, IconFolder, IconPaperclip, IconPlus, IconShield, IconStop, IconUser } from '@douyinfe/semi-icons';
+import { IconArrowUp, IconChevronDown, IconDesktop, IconFolder, IconPaperclip, IconPlus, IconShield, IconStop, IconApartment, IconUser } from '@douyinfe/semi-icons';
 import { useT } from '../../lib/i18n';
 import { activeProjectOptions } from '../../lib/project-options';
 import { modelChannelName } from '../../lib/model-channel';
@@ -25,6 +25,9 @@ export default function Composer({
     canExecute,
     mode,
     onModeChange,
+    agentProfile,
+    agentProfiles,
+    onAgentProfileChange,
     projectId,
     onProjectChange,
     onCreateProject,
@@ -48,6 +51,7 @@ export default function Composer({
     const modeLabelId = useId();
     const projectLabelId = useId();
     const roleLabelId = useId();
+    const profileLabelId = useId();
     const list = Array.isArray(attachments) ? attachments : [];
     const hasImageAttachment = list.some(item => (
         String(item?.mimeType || '').startsWith('image/')
@@ -84,6 +88,35 @@ export default function Composer({
             </span>
         )
     })), [t]);
+    // Orchestration profiles: list only main agents matching the current mode; the first entry is that mode's default orchestrator.
+    const profileOptions = useMemo(() => {
+        const list = (Array.isArray(agentProfiles) ? agentProfiles : []).filter(item => item?.id && item.mode === mode);
+        const fallback = list.find(item => item.is_default);
+        const toOption = (value, name, description) => ({
+            value,
+            name,
+            description,
+            label: (
+                <span className="chat-mode-option">
+                    <span>{name}</span>
+                    {description ? <span className="chat-mode-option-description">{description}</span> : null}
+                </span>
+            )
+        });
+        const defaultName = fallback
+            ? t('agentProfiles.defaultNamed', { name: fallback.name }, `Default orchestrator (${fallback.name})`)
+            : t('agentProfiles.default', null, 'Default orchestrator');
+        return [
+            toOption('', defaultName, t('agentProfiles.defaultHint', null, 'Use the project default or this mode\'s default orchestrator')),
+            ...list.filter(item => !item.is_default).map(item => {
+                const scope = Array.isArray(item.subagents) && item.subagents.length && mode !== 'plan_execute'
+                    ? t('agentProfiles.scoped', { count: item.subagents.length }, `Limited to ${item.subagents.length} subagents`)
+                    : '';
+                return toOption(item.id, item.name || item.id, [scope, item.description].filter(Boolean).join(' · '));
+            })
+        ];
+    }, [agentProfiles, mode, t]);
+    const showProfiles = Boolean(onAgentProfileChange) && mode !== 'single' && profileOptions.length > 1;
     const projectOptions = [
         { value: '', label: t('chat.defaultWorkspace', null, "Default workspace") },
         ...activeProjectOptions(projects, t, {
@@ -186,6 +219,26 @@ export default function Composer({
                             aria-labelledby={modeLabelId}
                             disabled={busy || blocked}
                         />
+                        {showProfiles && (
+                            <>
+                                <span className="chat-context-divider" aria-hidden="true" />
+                                <span id={profileLabelId} hidden>{t('agentProfiles.selectAria', null, 'Choose an orchestration profile')}</span>
+                                <Select
+                                    value={agentProfile || ''}
+                                    optionList={profileOptions}
+                                    onChange={onAgentProfileChange}
+                                    renderSelectedItem={option => <span title={option.description || option.name}>{option.name}</span>}
+                                    prefix={<IconApartment aria-hidden="true" />}
+                                    className="chat-context-select chat-composer-profile"
+                                    dropdownClassName="chat-mode-dropdown"
+                                    dropdownMatchSelectWidth={false}
+                                    size="small"
+                                    position="topLeft"
+                                    aria-labelledby={profileLabelId}
+                                    disabled={busy || blocked}
+                                />
+                            </>
+                        )}
                         <span className="chat-context-divider" aria-hidden="true" />
                         <span id={projectLabelId} hidden>{t('chat.chooseWorkspace', null, "Choose the conversation workspace")}</span>
                         <Select

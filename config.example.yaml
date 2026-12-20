@@ -611,7 +611,7 @@ skills_dir: skills # Skills configuration file directory (relative to the config
 # Multi-agent Sub-Agents (Markdown, single source of truth)
 # ============================================
 # Each .md: YAML front matter (name / id / description / tools / bind_role / optional max_iterations>0 to override global / optional kind: orchestrator) + body as the system prompt
-# Main agent: fixed filename orchestrator.md, or any filename + front matter kind: orchestrator (only one allowed in the whole directory); the main agent is not included in the task sub-agent list
+# Main agent (orchestration profiles): multiple allowed; fixed filename orchestrator*.md is each mode's default, or any filename + kind: orchestrator (optional mode / subagents allowlist / default); main agents are not included in the task sub-agent list
 # Advanced usage: sub_agents can still be written in the multi_agent block; it merges with this directory and, on matching id, YAML can be overridden by .md
 agents_dir: agents
 # ============================================

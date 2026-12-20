@@ -86,7 +86,8 @@ type BatchTaskQueue struct {
 	LastRunError          string       `json:"lastRunError,omitempty"`
 	ProjectID             string       `json:"projectId,omitempty"`
 	CollectionID          string       `json:"collectionId,omitempty"`
-	Concurrency           int          `json:"concurrency"` // Number of subtasks executed concurrently, default 1
+	AgentProfile          string       `json:"agentProfile,omitempty"` // Multi-agent orchestration profile (main agent ID); empty follows project or mode default
+	Concurrency           int          `json:"concurrency"`            // Number of subtasks executed concurrently, default 1
 	Tasks                 []*BatchTask `json:"tasks"`
 	Status                string       `json:"status"` // pending, running, paused, completed, cancelled
 	CreatedAt             time.Time    `json:"createdAt"`
@@ -298,6 +299,27 @@ func (m *BatchTaskManager) SetQueueCollection(queueID, collectionID string) erro
 	return err
 }
 
+// SetQueueAgentProfile sets the queue's orchestration profile (cannot modify a running queue).
+func (m *BatchTaskManager) SetQueueAgentProfile(queueID, profileID string) error {
+	profileID = strings.TrimSpace(profileID)
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	queue, ok := m.queues[queueID]
+	if !ok {
+		return fmt.Errorf("queue does not exist")
+	}
+	if queue.Status == BatchQueueStatusRunning && queue.AgentProfile != profileID {
+		return fmt.Errorf("cannot modify a running queue")
+	}
+	if m.db != nil {
+		if err := m.db.SetBatchQueueAgentProfile(queueID, profileID); err != nil {
+			return fmt.Errorf("failed to save batch task queue: %w", err)
+		}
+	}
+	queue.AgentProfile = profileID
+	return nil
+}
+
 // GetBatchQueue fetches a batch task queue
 func (m *BatchTaskManager) GetBatchQueue(queueID string) (*BatchTaskQueue, bool) {
 	m.mu.RLock()
@@ -391,6 +413,7 @@ func (m *BatchTaskManager) loadQueueFromDB(queueID string) *BatchTaskQueue {
 	if queueRow.CollectionID.Valid {
 		queue.CollectionID = strings.TrimSpace(queueRow.CollectionID.String)
 	}
+	queue.AgentProfile = strings.TrimSpace(queueRow.AgentProfile)
 	queue.Concurrency = batchQueueConcurrencyFromRow(queueRow)
 	if queueRow.StartedAt.Valid {
 		queue.StartedAt = &queueRow.StartedAt.Time
@@ -639,6 +662,7 @@ func (m *BatchTaskManager) LoadFromDB() error {
 		if queueRow.CollectionID.Valid {
 			queue.CollectionID = strings.TrimSpace(queueRow.CollectionID.String)
 		}
+		queue.AgentProfile = strings.TrimSpace(queueRow.AgentProfile)
 		queue.Concurrency = batchQueueConcurrencyFromRow(queueRow)
 		if queueRow.StartedAt.Valid {
 			queue.StartedAt = &queueRow.StartedAt.Time

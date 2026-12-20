@@ -11,6 +11,7 @@ import (
 	"cyberstrike-ai/internal/attackchain"
 	"cyberstrike-ai/internal/audit"
 	"cyberstrike-ai/internal/database"
+	"cyberstrike-ai/internal/multiagent"
 	"cyberstrike-ai/internal/project"
 	"cyberstrike-ai/internal/security"
 
@@ -48,6 +49,22 @@ type createProjectRequest struct {
 	ScopeJSON   string `json:"scope_json"`
 	LessonsMode string `json:"lessons_mode" binding:"omitempty,oneof=off shadow inject"`
 	Status      string `json:"status"`
+	// DefaultAgentProfile is the orchestration profile (main agent ID) used by multi-agent conversations in this project by default.
+	DefaultAgentProfile string `json:"default_agent_profile"`
+}
+
+// validateProjectAgentProfile validates that the project default orchestration profile exists; an empty string means unset.
+func (h *ProjectHandler) validateProjectAgentProfile(id string) error {
+	id = strings.TrimSpace(id)
+	if id == "" {
+		return nil
+	}
+	dir := ""
+	if h.runtime != nil {
+		dir = h.runtime.agentsMarkdownDir
+	}
+	_, err := multiagent.LookupAgentProfile(dir, id)
+	return err
 }
 
 // CreateProject POST /api/projects
@@ -57,12 +74,17 @@ func (h *ProjectHandler) CreateProject(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	if err := h.validateProjectAgentProfile(req.DefaultAgentProfile); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
 	p := &database.Project{
-		Name:        strings.TrimSpace(req.Name),
-		Description: clampProjectDescription(req.Description),
-		ScopeJSON:   req.ScopeJSON,
-		LessonsMode: req.LessonsMode,
-		Status:      strings.TrimSpace(req.Status),
+		Name:                strings.TrimSpace(req.Name),
+		Description:         clampProjectDescription(req.Description),
+		ScopeJSON:           req.ScopeJSON,
+		LessonsMode:         req.LessonsMode,
+		Status:              strings.TrimSpace(req.Status),
+		DefaultAgentProfile: strings.TrimSpace(req.DefaultAgentProfile),
 	}
 	created, err := h.db.CreateProject(p)
 	if err != nil {
@@ -210,6 +232,12 @@ func (h *ProjectHandler) UpdateProject(c *gin.Context) {
 	if req.LessonsMode != nil && *req.LessonsMode != database.ProjectLessonsOff && *req.LessonsMode != database.ProjectLessonsShadow && *req.LessonsMode != database.ProjectLessonsInject {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "lessons_mode must be off, shadow, or inject"})
 		return
+	}
+	if req.DefaultAgentProfile != nil {
+		if err := h.validateProjectAgentProfile(*req.DefaultAgentProfile); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
 	}
 	p, err := h.db.UpdateProject(c.Param("id"), req)
 	if err == database.ErrProjectNotFound {

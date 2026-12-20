@@ -433,7 +433,10 @@ type MultiAgentSubConfig struct {
 	BindRole      string   `yaml:"bind_role,omitempty" json:"bind_role,omitempty"` // Optional: name of a role in the main config roles; reuses that role's tools when role_tools is not configured
 	RoleTools     []string `yaml:"role_tools" json:"role_tools"`                   // Same key format as single-Agent role tools; empty means all tools (bind_role can supply tools)
 	MaxIterations int      `yaml:"max_iterations" json:"max_iterations"`
-	Kind          string   `yaml:"kind,omitempty" json:"kind,omitempty"` // Markdown only: kind=orchestrator marks the Deep main agent (mutually exclusive with orchestrator.md)
+	Kind          string   `yaml:"kind,omitempty" json:"kind,omitempty"`           // Markdown only: kind=orchestrator marks an orchestrator profile (also accepts plan_execute / supervisor shorthand)
+	Mode          string   `yaml:"mode,omitempty" json:"mode,omitempty"`           // Orchestrator only: deep | plan_execute | supervisor
+	SubAgents     []string `yaml:"subagents,omitempty" json:"subagents,omitempty"` // Orchestrator only: allowed sub-agent IDs; empty means all
+	Default       bool     `yaml:"default,omitempty" json:"default,omitempty"`     // Orchestrator only: default profile for its mode
 }
 
 // MultiAgentPublic returns condensed info for the frontend (without full sub-agent instructions).

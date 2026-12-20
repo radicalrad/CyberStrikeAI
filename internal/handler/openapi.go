@@ -1687,6 +1687,10 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 											"description": "Preset Agent orchestration: deep | plan_execute | supervisor; defaults to deep",
 											"enum":        []string{"deep", "plan_execute", "supervisor"},
 										},
+										"agentProfile": map[string]interface{}{
+											"type":        "string",
+											"description": "Orchestration profile (main agent ID; see GET /api/multi-agent/profiles). Omitted follows the saved conversation selection; an empty string uses the project or mode default main agent. When specified, its orchestration mode overrides orchestration and it may only delegate to sub-agents in its allowlist.",
+										},
 									},
 									"required": []string{"message"},
 								},
@@ -6162,6 +6166,44 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 			},
 
 			// ==================== Multi-agent Markdown ====================
+			"/api/multi-agent/profiles": map[string]interface{}{
+				"get": map[string]interface{}{
+					"tags":        []string{"Multi-agent Markdown"},
+					"summary":     "List orchestration profiles",
+					"description": "List all main agents (orchestration profiles) in the agents directory for selection by conversations, project defaults, batch queues, and workflow agent nodes (agent_profile).",
+					"operationId": "listAgentProfiles",
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Retrieved successfully",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{
+									"schema": map[string]interface{}{
+										"type": "object",
+										"properties": map[string]interface{}{
+											"profiles": map[string]interface{}{
+												"type": "array",
+												"items": map[string]interface{}{
+													"type": "object",
+													"properties": map[string]interface{}{
+														"id":          map[string]interface{}{"type": "string", "description": "Orchestration profile ID"},
+														"name":        map[string]interface{}{"type": "string"},
+														"description": map[string]interface{}{"type": "string"},
+														"mode":        map[string]interface{}{"type": "string", "enum": []string{"deep", "plan_execute", "supervisor"}},
+														"subagents":   map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}, "description": "Subagent allowlist; empty means all"},
+														"is_default":  map[string]interface{}{"type": "boolean", "description": "Whether this is the mode's default orchestrator"},
+														"filename":    map[string]interface{}{"type": "string"},
+													},
+												},
+											},
+										},
+									},
+								},
+							},
+						},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+					},
+				},
+			},
 			"/api/multi-agent/markdown-agents": map[string]interface{}{
 				"get": map[string]interface{}{
 					"tags":        []string{"Multi-agent Markdown"},
@@ -6187,6 +6229,11 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 														"description":     map[string]interface{}{"type": "string", "description": "Agent description"},
 														"is_orchestrator": map[string]interface{}{"type": "boolean", "description": "Whether orchestrator"},
 														"kind":            map[string]interface{}{"type": "string", "description": "Orchestration type"},
+														"mode":            map[string]interface{}{"type": "string", "description": "Main agent orchestration mode: deep | plan_execute | supervisor"},
+														"subagents":       map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}, "description": "Subagent IDs this main agent may delegate to; empty means all"},
+														"default":         map[string]interface{}{"type": "boolean", "description": "Whether the file declares itself as the mode's default main agent"},
+														"is_default":      map[string]interface{}{"type": "boolean", "description": "Whether this is the effective default main agent for its mode"},
+														"error":           map[string]interface{}{"type": "string", "description": "Non-empty when this file was not loaded"},
 													},
 												},
 											},

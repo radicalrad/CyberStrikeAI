@@ -38,6 +38,28 @@ func validateDeletionSegment(id string) error {
 	return nil
 }
 
+func validCleanupRoot(root string) bool {
+	return filepath.IsAbs(root) && !strings.ContainsRune(root, 0)
+}
+
+// localizePaths validates stored manifest paths before any file is removed and
+// converts slash paths from legacy manifests into platform-native paths.
+func (entry deletionRoot) localizePaths() error {
+	if !validCleanupRoot(entry.Root) {
+		return fmt.Errorf("invalid project cleanup root %q", entry.Root)
+	}
+	for _, paths := range [][]string{entry.Directories, entry.Files} {
+		for i, name := range paths {
+			local, err := normalizeCleanupPath(name)
+			if err != nil {
+				return err
+			}
+			paths[i] = local
+		}
+	}
+	return nil
+}
+
 // normalizeCleanupPath accepts both "/" (database relative_path values) and
 // native separators, validating a safe relative path before returning the
 // platform-native form used by os.Root in the cleanup manifest.
@@ -86,6 +108,9 @@ func (plan *projectCleanup) add(root string, directories, files []string) error 
 	abs, err := filepath.Abs(root)
 	if err != nil {
 		return err
+	}
+	if !validCleanupRoot(abs) {
+		return fmt.Errorf("invalid project cleanup root %q", root)
 	}
 	plan.Roots = append(plan.Roots, deletionRoot{abs, cleanDirectories, cleanFiles})
 	return nil
@@ -351,7 +376,28 @@ func (entry deletionRoot) remove() error {
 	return nil
 }
 
+// knowledgeCleanupDSN builds a SQLite file URI; Windows drive letters must be
+// in the URI path (for example file:///C:/data/kb.db).
+func knowledgeCleanupDSN(name string) string {
+	path := filepath.ToSlash(name)
+	if len(path) >= 3 && path[1:3] == ":/" {
+		path = "/" + path
+	}
+	u := url.URL{Scheme: "file", Path: path, RawQuery: "mode=rw&_busy_timeout=5000"}
+	return u.String()
+}
+
 func (plan projectCleanup) run() error {
+	// A restart may load a manifest written by an older version. Validate every
+	// path before touching any file.
+	if plan.KnowledgeDB != "" && !validCleanupRoot(plan.KnowledgeDB) {
+		return fmt.Errorf("invalid knowledge cleanup path %q", plan.KnowledgeDB)
+	}
+	for i := range plan.Roots {
+		if err := plan.Roots[i].localizePaths(); err != nil {
+			return err
+		}
+	}
 	for _, entry := range plan.Roots {
 		if err := entry.remove(); err != nil {
 			return err
@@ -365,14 +411,7 @@ func (plan projectCleanup) run() error {
 	} else if err != nil {
 		return err
 	}
-	slashed := filepath.ToSlash(plan.KnowledgeDB)
-	if !strings.HasPrefix(slashed, "/") {
-		// Windows absolute paths (C:/...) need a leading slash so the SQLite
-		// file URI has an empty authority instead of interpreting C: as a host.
-		slashed = "/" + slashed
-	}
-	u := url.URL{Scheme: "file", Path: slashed, RawQuery: "mode=rw&_busy_timeout=5000"}
-	conn, err := sql.Open("sqlite3", u.String())
+	conn, err := sql.Open("sqlite3", knowledgeCleanupDSN(plan.KnowledgeDB))
 	if err != nil {
 		return err
 	}
@@ -417,13 +456,17 @@ func (db *DB) FinishProjectDeletion(id string) error {
 	return nil
 }
 
-func (db *DB) retryProjectDeletions() {
+func (db *DB) retryProjectDeletions() error {
 	ids, err := deletionIDs(db.DB, "SELECT project_id FROM project_deletion_cleanup")
 	if err != nil {
 		db.logger.Warn("failed to read project pending cleanup", zap.Error(err))
-		return
+		return err
 	}
+	var failures []error
 	for _, id := range ids {
-		_ = db.FinishProjectDeletion(id)
+		if err := db.FinishProjectDeletion(id); err != nil {
+			failures = append(failures, fmt.Errorf("project %q: %w", id, err))
+		}
 	}
+	return errors.Join(failures...)
 }

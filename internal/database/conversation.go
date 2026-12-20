@@ -53,16 +53,18 @@ func (db *DB) ListConversationProjectGroups(search, userID, scope string) ([]Con
 
 // Conversation is a conversation.
 type Conversation struct {
-	ID        string               `json:"id"`
-	Title     string               `json:"title"`
-	ProjectID string               `json:"projectId,omitempty"`
-	RoleName  string               `json:"roleName,omitempty"`
-	AgentMode string               `json:"agentMode,omitempty"`
-	Pinned    bool                 `json:"pinned"`
-	CreatedAt time.Time            `json:"createdAt"`
-	UpdatedAt time.Time            `json:"updatedAt"`
-	Messages  []Message            `json:"messages,omitempty"`
-	Retest    *VulnerabilityRetest `json:"retest,omitempty"`
+	ID        string `json:"id"`
+	Title     string `json:"title"`
+	ProjectID string `json:"projectId,omitempty"`
+	RoleName  string `json:"roleName,omitempty"`
+	AgentMode string `json:"agentMode,omitempty"`
+	// AgentProfile is the conversation-selected orchestration profile (main agent ID); empty follows the project or mode default main agent.
+	AgentProfile string               `json:"agentProfile,omitempty"`
+	Pinned       bool                 `json:"pinned"`
+	CreatedAt    time.Time            `json:"createdAt"`
+	UpdatedAt    time.Time            `json:"updatedAt"`
+	Messages     []Message            `json:"messages,omitempty"`
+	Retest       *VulnerabilityRetest `json:"retest,omitempty"`
 }
 
 // Message is a message.
@@ -384,9 +386,9 @@ func (db *DB) GetConversation(id string) (*Conversation, error) {
 	var roleName sql.NullString
 	var agentMode sql.NullString
 	err := db.QueryRow(
-		"SELECT id, title, pinned, created_at, updated_at, project_id, role_name, agent_mode FROM conversations WHERE id = ?",
+		"SELECT id, title, pinned, created_at, updated_at, project_id, role_name, agent_mode, COALESCE(agent_profile, '') FROM conversations WHERE id = ?",
 		id,
-	).Scan(&conv.ID, &conv.Title, &pinned, &createdAt, &updatedAt, &projectID, &roleName, &agentMode)
+	).Scan(&conv.ID, &conv.Title, &pinned, &createdAt, &updatedAt, &projectID, &roleName, &agentMode, &conv.AgentProfile)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return nil, fmt.Errorf("conversation not found")
@@ -478,9 +480,9 @@ func (db *DB) GetConversationLite(id string) (*Conversation, error) {
 	var roleName sql.NullString
 	var agentMode sql.NullString
 	err := db.QueryRow(
-		"SELECT id, title, pinned, created_at, updated_at, project_id, role_name, agent_mode FROM conversations WHERE id = ?",
+		"SELECT id, title, pinned, created_at, updated_at, project_id, role_name, agent_mode, COALESCE(agent_profile, '') FROM conversations WHERE id = ?",
 		id,
-	).Scan(&conv.ID, &conv.Title, &pinned, &createdAt, &updatedAt, &projectID, &roleName, &agentMode)
+	).Scan(&conv.ID, &conv.Title, &pinned, &createdAt, &updatedAt, &projectID, &roleName, &agentMode, &conv.AgentProfile)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return nil, fmt.Errorf("conversation not found")
@@ -546,9 +548,9 @@ func (db *DB) GetConversationSummary(id string) (*Conversation, error) {
 	var roleName sql.NullString
 	var agentMode sql.NullString
 	err := db.QueryRow(
-		"SELECT id, title, pinned, created_at, updated_at, project_id, role_name, agent_mode FROM conversations WHERE id = ?",
+		"SELECT id, title, pinned, created_at, updated_at, project_id, role_name, agent_mode, COALESCE(agent_profile, '') FROM conversations WHERE id = ?",
 		id,
-	).Scan(&conv.ID, &conv.Title, &pinned, &createdAt, &updatedAt, &projectID, &roleName, &agentMode)
+	).Scan(&conv.ID, &conv.Title, &pinned, &createdAt, &updatedAt, &projectID, &roleName, &agentMode, &conv.AgentProfile)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return nil, fmt.Errorf("conversation not found")
@@ -863,6 +865,25 @@ func (db *DB) SetConversationAgentMode(id, agentMode string) error {
 		return fmt.Errorf("failed to update conversation mode: %w", err)
 	}
 	return nil
+}
+
+// SetConversationAgentProfile saves the conversation orchestration profile; an empty string follows the project or mode default main agent.
+func (db *DB) SetConversationAgentProfile(id, profileID string) error {
+	_, err := db.Exec("UPDATE conversations SET agent_profile = ? WHERE id = ?", strings.TrimSpace(profileID), id)
+	if err != nil {
+		return fmt.Errorf("failed to update conversation orchestration profile: %w", err)
+	}
+	return nil
+}
+
+// GetConversationAgentProfile reads the orchestration profile saved on a conversation.
+func (db *DB) GetConversationAgentProfile(id string) (string, error) {
+	var profile string
+	err := db.QueryRow("SELECT COALESCE(agent_profile, '') FROM conversations WHERE id = ?", id).Scan(&profile)
+	if err == sql.ErrNoRows {
+		return "", nil
+	}
+	return strings.TrimSpace(profile), err
 }
 
 func conversationProjectIDColumn(alias string) string {

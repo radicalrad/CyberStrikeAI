@@ -60,9 +60,12 @@ func TestWebSearchSettingsPersistenceAndSecrets(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stat config file: %v", err)
 	}
-	// Windows does not represent POSIX file modes; secret files rely on inherited ACLs there.
+	// Windows FileMode only reflects the read-only attribute, not POSIX permissions.
+	if !info.Mode().IsRegular() || info.Mode().Perm()&0200 == 0 {
+		t.Fatalf("expected a writable regular config file, got %v", info.Mode())
+	}
 	if runtime.GOOS != "windows" && info.Mode().Perm() != 0600 {
-		t.Fatal("secret file permissions")
+		t.Fatalf("config permissions = %o, want 0600", info.Mode().Perm())
 	}
 	call("PUT", "/search", `{"enabled":true,"provider":"brave","clear_keys":["brave"]}`, 400)
 	if h.webSearch.Config() != current {

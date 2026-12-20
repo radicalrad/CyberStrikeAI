@@ -1323,6 +1323,7 @@ func setupRoutes(
 		// Multi-agent routes are always registered; availability is determined at runtime by h.config.MultiAgent.Enabled (no restart needed after applying configuration)
 		protected.POST("/multi-agent", agentHandler.MultiAgentLoop)
 		protected.POST("/multi-agent/stream", agentHandler.MultiAgentLoopStream)
+		protected.GET("/multi-agent/profiles", agentHandler.ListAgentProfiles)
 		protected.GET("/multi-agent/markdown-agents", markdownAgentsHandler.ListMarkdownAgents)
 		protected.GET("/multi-agent/markdown-agents/:filename", markdownAgentsHandler.GetMarkdownAgent)
 		protected.POST("/multi-agent/markdown-agents", markdownAgentsHandler.CreateMarkdownAgent)
