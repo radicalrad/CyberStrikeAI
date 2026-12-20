@@ -43,4 +43,4 @@ jobs:
         working-directory: web/frontend
         run: npx playwright install --with-deps chromium
       - name: Browser regression tests (shard ${{ matrix.shard }}/3)
-        run: npm run --prefix web/frontend test:ui -- --reporter=line --shard=${{ matrix.shard }}/3
+        run: npm run --prefix web/frontend test:ui -- --reporter=line --fully-parallel --shard=${{ matrix.shard }}/3
