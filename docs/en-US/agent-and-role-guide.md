@@ -1,7 +1,5 @@
 # Agent and Role Guide
 
-[Chinese](../zh-CN/agent-and-role-guide.md)
-
 Agent behavior is shaped by roles, Markdown sub-agents, Skills, tool visibility, and HITL policy.
 
 ## Responsibility Boundaries

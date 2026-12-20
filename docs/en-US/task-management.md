@@ -1,7 +1,5 @@
 # Batch Task Management
 
-[Chinese](../zh-CN/task-management.md)
-
 On 2026-11-14, Task Management restored the batch queue logic and UI from v1.8.0, reverting the subsequent goal task and unified list changes. The old deep assessment implementation remains removed, and upstream PR #383 remains closed; the new standalone [deep assessments](deep-assessments.md) section uses its own APIs and persistent scheduling, while batch queue behavior remains unchanged.
 
 ## Usage

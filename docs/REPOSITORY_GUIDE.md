@@ -30,7 +30,7 @@ The proxy-pool and local-model-context branches have been merged into the person
 
 ## Verification and Installation
 
-- Task management has restored the v1.8.0 batch queue logic; see [Task Management](zh-CN/task-management.md) for entry points, compatibility, and verification boundaries.
+- Task management has restored the v1.8.0 batch queue logic; see [Task Management](en-US/task-management.md) for entry points, compatibility, and verification boundaries.
 - Existing automated checks and fixture tests do not constitute long-running acceptance against real models or real targets, nor do they prove vulnerability discovery rates or cost advantages.
 - When installing the personal maintenance edition, use the clone URL from this repository's README. Update sources for the official and personal repositories must be chosen explicitly; before updating from the personal repository's default branch, evaluate the corresponding commits and runtime data migration.
 - Repository cleanup and default-branch changes are not deployments. Update configuration and runtime state for existing installations are managed by each environment.

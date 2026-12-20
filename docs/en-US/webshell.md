@@ -1,7 +1,5 @@
 # WebShell Management
 
-[Chinese](../zh-CN/webshell.md)
-
 WebShell management stores authorized WebShell connections and allows command/file operations through the UI and Agent tools.
 
 ## Workflow

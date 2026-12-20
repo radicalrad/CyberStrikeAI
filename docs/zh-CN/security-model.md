@@ -59,7 +59,7 @@ HITL 是工具调用前的审批层。常见模式：
 - 扫描类工具按目标范围配置角色和提示词约束。
 - 写入、删除、执行 payload、C2、WebShell、账号改动等操作必须谨慎审批。
 
-详见 [HITL 最佳实践](hitl-best-practices.md)。
+详见 [HITL 最佳实践](../en-US/hitl-best-practices.md)。
 
 ## 审计
 

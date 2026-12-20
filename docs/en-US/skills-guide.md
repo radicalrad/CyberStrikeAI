@@ -1,7 +1,5 @@
 # Skills Guide
 
-[Chinese](../zh-CN/skills-guide.md)
-
 Skills provide reusable procedures, checklists, templates, and references that Agents can load when needed. A Skill should be an executable procedure, not an encyclopedia page.
 
 ## Structure

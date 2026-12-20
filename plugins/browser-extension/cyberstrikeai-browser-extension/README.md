@@ -2,8 +2,6 @@
 
 **Current version: 0.3.11** (UI in English)
 
-English | [Chinese](README.zh-CN.md)
-
 Chrome / Edge (Chromium) DevTools extension: capture **Network** traffic in DevTools and send it to CyberStrikeAI for AI-assisted security testing. Capabilities are aligned with the Burp Suite plugin, with performance and UX optimized for production scenarios.
 
 ---

@@ -1,6 +1,6 @@
 # 部署指南
 
-本文说明 CyberStrikeAI 的常见部署方式。生产环境部署前，请先阅读 [安全模型](security-model.md)，确认授权范围、认证、HITL、审计和高风险功能开关。
+本文说明 CyberStrikeAI 的常见部署方式。生产环境部署前，请先阅读 [安全模型](../en-US/security-model.md)，确认授权范围、认证、HITL、审计和高风险功能开关。
 
 ## 部署前准备
 
@@ -255,7 +255,7 @@ sqlite3 "$backup_dir/conversations.db" 'PRAGMA integrity_check;'
 保留了哪些文件。本地源码有改动、或本地历史与更新源分叉时它会拒绝并说明原因，而不是硬来。
 构建失败或本机没有 Go 工具链时源码照样更新、二进制保持原样：欠编译会记在安装目录（`.update-build-pending`）
 并被页面标出，装好 go 后再点一次「一键更新」即补编译。
-细节见 [开发者指南](developer-guide.md) 的「一键更新」一节。
+细节见 [开发者指南](../en-US/developer-guide.md) 的「一键更新」一节。
 
 在 macOS/Linux 上，从配置文件同目录的 `cyberstrike-ai` 启动时，点击「一键更新」后，控制台在构建成功时自动切换到新二进制。
 构建期间旧服务继续提供服务；切换时连接会短暂中断，页面在新服务应答后自动刷新并沿用仍然有效的登录会话。

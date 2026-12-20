@@ -1,7 +1,5 @@
 # ASM Platform Capability and Adapter Baseline
 
-[Chinese](../zh-CN/asm-platform-capability-baseline.md)
-
 > Document version: 2.9
 > Baseline date: 2026-08-14
 > Scope: CyberStrikeAI built-in adapters for ARL, XingRin, and ScopeSentry

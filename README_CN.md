@@ -23,10 +23,9 @@ CyberStrikeAI 是基于 **Go + Pi** 构建的开源网络安全智能体工作�
 
 - **Pi 1.10.0 原生智能体运行时**：全面采用原生 Pi 会话持久化、自动上下文压缩（Compaction）、执行中实时「中断并继续（Steering）」以及推理强度（Reasoning Effort）档位调节，已彻底移除早期 Eino 引擎依赖。
 - **目标驱动的「深度测评」持久工作台**：围绕测评目标与验收条件长周期推进，内置项目级共享**攻击面图**、支持冷热分支归档的**探索图谱**、优先级**意图队列**，以及强制绑定真实工具回执的**事实记录与验收证据矩阵**。
-- **可选紫队插件：控制效能与 ATT&CK 遥测关联**：将入站 SIEM/EDR/WAF Webhook 告警与深度测评探索图边、MITRE ATT&CK 技术、告警触发状态、防护处置及停留时间差关联。参见[用户指南](docs/zh-CN/purple-team-control-efficacy-guide.md)与[实操演练](docs/zh-CN/purple-team-control-efficacy-walkthrough.md)。
 - **React 19 + Semi Design 统一工作台**：采用现代化单页架构，支持抽屉式详情查阅、按项目分组管理对话、紧凑模型与角色切换，以及按域名、主机、任务多维聚合的漏洞管理与**一键复测**。
 - **多网关兼容与上下文自适应**：支持渠道自定义鉴权请求头（适配各类第三方聚合网关，限制同源重定向防泄露）、运行时上下文窗口自动探测、本地推理服务（oMLX / Ollama 等）`local_auto` 画像、DeepSeek 经济上下文画像及独立 HITL 审计模型配置。
-- **独立出站代理池与自托管运维**：提供与模型 API 流量隔离的 [HTTP 测试代理池与故障切换](docs/zh-CN/http-proxy-pool.md)；内置保留自签证书与登录态的 Web 端**一键自更新**，以及可预览的运行空间**存储清理**。
+- **独立出站代理池与自托管运维**：提供与模型 API 流量隔离的 [HTTP 测试代理池与故障切换](docs/en-US/http-proxy-pool.md)；内置保留自签证书与登录态的 Web 端**一键自更新**，以及可预览的运行空间**存储清理**。
 
 <a id="screenshots"></a>
 
@@ -77,7 +76,7 @@ bash run.sh --http
 
 脚本会自动构建 Pi Worker、创建 Python 虚拟环境、安装依赖并编译启动服务（前端静态产物已预构建在 `web/static/app/` 中，开箱即用）。默认监听 [http://127.0.0.1:8080/](http://127.0.0.1:8080/)，实际端口以配置和终端输出为准。
 
-不带 `--http` 时，`run.sh` 默认启用 HTTPS + HTTP/2（未配置证书时自动生成并复用本地自签证书）。团队共享部署的监听地址、TLS 证书与访问控制请参考[部署指南](docs/zh-CN/deployment.md)。
+不带 `--http` 时，`run.sh` 默认启用 HTTPS + HTTP/2（未配置证书时自动生成并复用本地自签证书）。团队共享部署的监听地址、TLS 证书与访问控制请参考[部署指南](docs/en-US/deployment.md)。
 
 <details>
 <summary><strong>使用 Docker / Docker Compose 部署（支持 slim 标准版与 kali 工具增强版）</strong></summary>
@@ -98,7 +97,7 @@ docker compose logs -f cyberstrike-ai
 
 `docker-compose.yml` 始终从本地源码目录构建 `kali` 目标镜像（`pull_policy: build`），不会拉取 GHCR 预构建镜像。如需在镜像构建时同步重新编译前端，请在 `.env` 中设置 `BUILD_FRONTEND=true`。
 
-默认监听 `https://localhost:8080/`（若前置反向代理或仅需明文 HTTP，可在 `.env` 中设置 `CYBERSTRIKE_HTTP=true`）。配置、SQLite 数据库、Pi 会话、上传附件与日志均持久化在 `./docker-data/` 下；容器升级请从源码重新构建：`docker compose build --pull && docker compose up -d`。完整说明见[部署指南 · Docker 部署](docs/zh-CN/deployment.md#docker-部署)。
+默认监听 `https://localhost:8080/`（若前置反向代理或仅需明文 HTTP，可在 `.env` 中设置 `CYBERSTRIKE_HTTP=true`）。配置、SQLite 数据库、Pi 会话、上传附件与日志均持久化在 `./docker-data/` 下；容器升级请从源码重新构建：`docker compose build --pull && docker compose up -d`。完整说明见[部署指南 · Docker 部署](docs/en-US/deployment.md#docker-deployment)。
 
 </details>
 
@@ -109,7 +108,7 @@ docker compose logs -f cyberstrike-ai
 3. 按需安装本地安全工具或接入外部 MCP 服务，确认工具可用后再分配给对应角色或智能体。
 4. 多人协作时，可在 **平台权限 → 添加成员** 中为团队成员分配独立账号、角色与数据范围。
 
-完整配置项以 [config.example.yaml](config.example.yaml) 为准；模型通道、本地模型与上下文策略详见[配置参考](docs/zh-CN/configuration.md)与[配置画像](docs/zh-CN/configuration-profiles.md)。
+完整配置项以 [config.example.yaml](config.example.yaml) 为准；模型通道、本地模型与上下文策略详见[配置参考](docs/en-US/configuration.md)与[配置画像](docs/en-US/configuration-profiles.md)。
 
 <details>
 <summary><strong>手动构建与前端二次开发</strong></summary>
@@ -128,7 +127,7 @@ go build -o cyberstrike-ai ./cmd/server
 cd web/frontend && npm ci && npm run build
 ```
 
-部署时需同时保留运行时目录、`web/static/` 与匹配的 Pi Worker 构建产物（或在目标机器重新执行构建），仅复制单个 Go 二进制无法运行智能体；Python 工具依赖需另行准备。详见 [Pi 运行时说明](docs/zh-CN/pi-runtime.md)。
+部署时需同时保留运行时目录、`web/static/` 与匹配的 Pi Worker 构建产物（或在目标机器重新执行构建），仅复制单个 Go 二进制无法运行智能体；Python 工具依赖需另行准备。详见 [Pi 运行时说明](docs/en-US/pi-runtime.md)。
 
 </details>
 
@@ -139,8 +138,9 @@ cd web/frontend && npm ci && npm run build
 平台提供三种互补的执行入口，共享同一套项目资产库、工具权限与漏洞记录：
 
 - **对话（Chat）**：面向交互式研判与即时操作，支持单智能体、Deep、Plan-Execute、Supervisor 模式，支持按项目分组管理会话，并可在执行中通过「中断并继续」实时补充人工指令。
-- **深度测评（Deep Assessments）**：面向目标驱动的持续安全测评。围绕测评目标与验收条件，基于 Pi 原生会话维护攻击面图、探索图、优先级意图队列与原始执行回执，支持长周期暂停、恢复、任务内追问与验收证据核对。详见[深度测评说明](docs/zh-CN/deep-assessments.md)。
-- **任务管理（Batch Tasks）**：面向清单驱动的批量队列执行。在 **任务管理 → 新建任务** 中每行填写一项任务，配置项目、角色、代理模式、工具审批、并发数与可选 Cron 定时规则，在队列详情中查看子任务结果与执行会话，并按状态暂停、继续或编辑子任务。详见[批量任务管理](docs/zh-CN/task-management.md)。
+- **深度测评（Deep Assessments）**：面向目标驱动的持续安全测评。围绕测评目标与验收条件，基于 Pi 原生会话维护攻击面图、探索图、优先级意图队列与原始执行回执，支持长周期暂停、恢复、任务内追问与验收证据核对。详见[深度测评说明](docs/en-US/deep-assessments.md)。
+- **可选紫队插件：控制效能与 ATT&CK 遥测关联**：将入站 SIEM/EDR/WAF Webhook 告警与深度测评探索图边、MITRE ATT&CK 技术、告警触发状态、防护处置及停留时间差关联。参见[用户指南](docs/en-US/purple-team-control-efficacy-guide.md)与[实操演练](docs/en-US/purple-team-control-efficacy-walkthrough.md)。
+- **任务管理（Batch Tasks）**：面向清单驱动的批量队列执行。在 **任务管理 → 新建任务** 中每行填写一项任务，配置项目、角色、代理模式、工具审批、并发数与可选 Cron 定时规则，在队列详情中查看子任务结果与执行会话，并按状态暂停、继续或编辑子任务。详见[批量任务管理](docs/en-US/task-management.md)。
 
 <a id="capabilities"></a>
 
@@ -148,18 +148,18 @@ cd web/frontend && npm ci && npm run build
 
 | 能力 | 功能概述 | 参考文档 |
 | --- | --- | --- |
-| Pi 智能体编排 | 单智能体、Deep、Plan-Execute、Supervisor 多模式执行、中途引导与推理档位控制 | [智能体与角色](docs/zh-CN/agent-and-role-guide.md) |
-| 深度测评 | 目标驱动规划、共享攻击面图、探索图冷热记忆、意图队列与验收证据矩阵 | [深度测评](docs/zh-CN/deep-assessments.md) |
-| 紫队控制效能 | 可选 SIEM/EDR/WAF Webhook 关联、ATT&CK 技术标注、告警触发状态、停留时间差、探索图叠加层与报告章节 | [用户指南](docs/zh-CN/purple-team-control-efficacy-guide.md) · [实操演练](docs/zh-CN/purple-team-control-efficacy-walkthrough.md) |
-| 批量任务队列 | 清单并发执行、Cron 定时调度、暂停/继续与子任务会话追溯 | [批量任务管理](docs/zh-CN/task-management.md) |
-| 工具、Skills 与代理池 | YAML 工具配方、外部 MCP 接入、按需技能加载与独立 HTTP 出站代理池 | [工具](tools/README.md) · [Skills](skills/README.md) · [代理池](docs/zh-CN/http-proxy-pool.md) |
-| 可视化工作流 | 编排智能体、工具、条件分支与人工审批节点 | [工作流](docs/zh-CN/workflow-graph.md) |
-| 知识、证据与报告 | RAG 检索、项目事实沉淀、原始工具回执、攻击链分析与 Word / Markdown 报告导出 | [知识库](docs/zh-CN/knowledge-base.md) · [报告导出](docs/zh-CN/word-reports.md) |
-| 项目与漏洞工作台 | 项目级资产库、域名/主机/任务多维漏洞视图、详情抽屉一键复测 | [资产管理](docs/zh-CN/asset-management.md) |
-| 人工监督与治理 | RBAC 权限控制、高风险工具审批（HITL）、调用拦截、操作审计与 Token 监控 | [安全模型](docs/zh-CN/security-model.md) · [HITL](docs/zh-CN/hitl-best-practices.md) · [Token 监控](docs/zh-CN/token-usage-monitoring.md) |
-| 外部生态集成 | Burp Suite 插件、浏览器 DevTools 扩展、IM 机器人与外部 MCP 联邦 | [插件](#integrations) · [机器人](docs/zh-CN/robot.md) · [MCP](docs/zh-CN/mcp-federation.md) |
+| Pi 智能体编排 | 单智能体、Deep、Plan-Execute、Supervisor 多模式执行、中途引导与推理档位控制 | [智能体与角色](docs/en-US/agent-and-role-guide.md) |
+| 深度测评 | 目标驱动规划、共享攻击面图、探索图冷热记忆、意图队列与验收证据矩阵 | [深度测评](docs/en-US/deep-assessments.md) |
+| 紫队控制效能 | 可选 SIEM/EDR/WAF Webhook 关联、ATT&CK 技术标注、告警触发状态、停留时间差、探索图叠加层与报告章节 | [用户指南](docs/en-US/purple-team-control-efficacy-guide.md) · [实操演练](docs/en-US/purple-team-control-efficacy-walkthrough.md) |
+| 批量任务队列 | 清单并发执行、Cron 定时调度、暂停/继续与子任务会话追溯 | [批量任务管理](docs/en-US/task-management.md) |
+| 工具、Skills 与代理池 | YAML 工具配方、外部 MCP 接入、按需技能加载与独立 HTTP 出站代理池 | [工具](tools/README.md) · [Skills](skills/README.md) · [代理池](docs/en-US/http-proxy-pool.md) |
+| 可视化工作流 | 编排智能体、工具、条件分支与人工审批节点 | [工作流](docs/en-US/workflow-graph.md) |
+| 知识、证据与报告 | RAG 检索、项目事实沉淀、原始工具回执、攻击链分析与 Word / Markdown 报告导出 | [知识库](docs/en-US/knowledge-base.md) · [报告导出](docs/en-US/word-reports.md) |
+| 项目与漏洞工作台 | 项目级资产库、域名/主机/任务多维漏洞视图、详情抽屉一键复测 | [资产管理](docs/en-US/asset-management.md) |
+| 人工监督与治理 | RBAC 权限控制、高风险工具审批（HITL）、调用拦截、操作审计与 Token 监控 | [安全模型](docs/en-US/security-model.md) · [HITL](docs/en-US/hitl-best-practices.md) · [Token 监控](docs/en-US/token-usage-monitoring.md) |
+| 外部生态集成 | Burp Suite 插件、浏览器 DevTools 扩展、IM 机器人与外部 MCP 联邦 | [插件](#integrations) · [机器人](docs/en-US/robot.md) · [MCP](docs/en-US/mcp-federation.md) |
 
-专项能力还包括 [WebShell 管理](docs/zh-CN/webshell.md) 与 [C2 协同](docs/zh-CN/c2.md)。请按授权任务范围启用所需模块；仓库包含工具配方不代表对应二进制已在本地安装或完成环境校验。
+专项能力还包括 [WebShell 管理](docs/en-US/webshell.md) 与 [C2 协同](docs/en-US/c2.md)。请按授权任务范围启用所需模块；仓库包含工具配方不代表对应二进制已在本地安装或完成环境校验。
 
 <a id="architecture"></a>
 
@@ -179,8 +179,8 @@ cd web/frontend && npm ci && npm run build
 
 | 集成组件 | 用途 | 文档与构建包 |
 | --- | --- | --- |
-| Burp Suite 插件 | 将选中的 HTTP 请求一键发送至 CyberStrikeAI 进行安全分析 | [安装说明](plugins/burp-suite/cyberstrikeai-burp-extension/README.zh-CN.md) · [JAR](plugins/burp-suite/cyberstrikeai-burp-extension/dist/cyberstrikeai-burp-extension.jar) |
-| Chrome / Edge 扩展 | 在浏览器 DevTools 的 CyberStrikeAI 面板捕获并提交请求 | [安装说明](plugins/browser-extension/cyberstrikeai-browser-extension/README.zh-CN.md) · [ZIP](plugins/browser-extension/cyberstrikeai-browser-extension/dist/cyberstrikeai-browser-extension.zip) |
+| Burp Suite 插件 | 将选中的 HTTP 请求一键发送至 CyberStrikeAI 进行安全分析 | [安装说明](plugins/burp-suite/cyberstrikeai-burp-extension/README.md) · [JAR](plugins/burp-suite/cyberstrikeai-burp-extension/dist/cyberstrikeai-burp-extension.jar) |
+| Chrome / Edge 扩展 | 在浏览器 DevTools 的 CyberStrikeAI 面板捕获并提交请求 | [安装说明](plugins/browser-extension/cyberstrikeai-browser-extension/README.md) · [ZIP](plugins/browser-extension/cyberstrikeai-browser-extension/dist/cyberstrikeai-browser-extension.zip) |
 
 ## 更新与版本迁移
 
@@ -191,9 +191,9 @@ update:
   repo: https://github.com/radicalrad/CyberStrikeAI
 ```
 
-若从旧版安装迁移而来，请在 `config.yaml` 或 **系统设置 → 一键更新** 中确认更新源已设为 `https://github.com/radicalrad/CyberStrikeAI`（`update.repo` 留空仍指向已停止开源更新的旧官方仓库地址）。一键更新会自动拉取源码、重新构建匹配的 Pi Worker 与服务二进制，并保留现有自签 TLS 证书与登录会话；详细步骤见[部署指南](docs/zh-CN/deployment.md)。
+若从旧版安装迁移而来，请在 `config.yaml` 或 **系统设置 → 一键更新** 中确认更新源已设为 `https://github.com/radicalrad/CyberStrikeAI`（`update.repo` 留空仍指向已停止开源更新的旧官方仓库地址）。一键更新会自动拉取源码、重新构建匹配的 Pi Worker 与服务二进制，并保留现有自签 TLS 证书与登录会话；详细步骤见[部署指南](docs/en-US/deployment.md)。
 
-若从早期 Eino 版本升级，请先备份运行配置与数据库，并结束或导出旧工作流任务：**旧版 Eino 二进制工作流检查点无法在当前版本直接续跑**。历史数据记录、常用配置键与兼容路由仍保持可读，但不提供旧引擎切换开关。详见 [Pi 运行时与迁移说明](docs/zh-CN/pi-runtime.md)。
+若从早期 Eino 版本升级，请先备份运行配置与数据库，并结束或导出旧工作流任务：**旧版 Eino 二进制工作流检查点无法在当前版本直接续跑**。历史数据记录、常用配置键与兼容路由仍保持可读，但不提供旧引擎切换开关。详见 [Pi 运行时与迁移说明](docs/en-US/pi-runtime.md)。
 
 ## 验证与质量边界
 
@@ -205,15 +205,15 @@ update:
 
 | 使用场景 | 推荐入口 |
 | --- | --- |
-| 部署服务与配置模型 | [部署指南](docs/zh-CN/deployment.md) · [配置参考](docs/zh-CN/configuration.md) · [配置画像](docs/zh-CN/configuration-profiles.md) · [故障排查](docs/zh-CN/troubleshooting.md) |
-| 运行深度测评与批量任务 | [深度测评](docs/zh-CN/deep-assessments.md) · [批量任务管理](docs/zh-CN/task-management.md) |
-| 测评控制效能（紫队） | [紫队用户指南](docs/zh-CN/purple-team-control-efficacy-guide.md) · [实操演练](docs/zh-CN/purple-team-control-efficacy-walkthrough.md) · [规格说明](docs/zh-CN/purple-team-control-efficacy.md) |
-| 定制智能体、工具与代理 | [Pi 运行时](docs/zh-CN/pi-runtime.md) · [智能体与角色](docs/zh-CN/agent-and-role-guide.md) · [工具配方](tools/README.md) · [HTTP 代理池](docs/zh-CN/http-proxy-pool.md) |
-| 对接外部系统与自动化 | [API 参考](docs/zh-CN/api-reference.md) · [API 示例](docs/zh-CN/api-recipes.md) · [MCP 联邦](docs/zh-CN/mcp-federation.md) |
-| 团队运维与安全加固 | [安全加固](docs/zh-CN/security-hardening.md) · [工具执行治理](docs/zh-CN/tool-execution-governance.md) · [运维手册](docs/zh-CN/runbooks.md) |
-| 参与开发与了解仓库结构 | [开发者指南](docs/zh-CN/developer-guide.md) · [测试说明](docs/zh-CN/testing.md) · [仓库说明](docs/REPOSITORY_GUIDE.md) |
+| 部署服务与配置模型 | [部署指南](docs/en-US/deployment.md) · [配置参考](docs/en-US/configuration.md) · [配置画像](docs/en-US/configuration-profiles.md) · [故障排查](docs/en-US/troubleshooting.md) |
+| 运行深度测评与批量任务 | [深度测评](docs/en-US/deep-assessments.md) · [批量任务管理](docs/en-US/task-management.md) |
+| 测评控制效能（紫队） | [紫队用户指南](docs/en-US/purple-team-control-efficacy-guide.md) · [实操演练](docs/en-US/purple-team-control-efficacy-walkthrough.md) · [规格说明](docs/en-US/purple-team-control-efficacy.md) |
+| 定制智能体、工具与代理 | [Pi 运行时](docs/en-US/pi-runtime.md) · [智能体与角色](docs/en-US/agent-and-role-guide.md) · [工具配方](tools/README.md) · [HTTP 代理池](docs/en-US/http-proxy-pool.md) |
+| 对接外部系统与自动化 | [API 参考](docs/en-US/api-reference.md) · [API 示例](docs/en-US/api-recipes.md) · [MCP 联邦](docs/en-US/mcp-federation.md) |
+| 团队运维与安全加固 | [安全加固](docs/en-US/security-hardening.md) · [工具执行治理](docs/en-US/tool-execution-governance.md) · [运维手册](docs/en-US/runbooks.md) |
+| 参与开发与了解仓库结构 | [开发者指南](docs/en-US/developer-guide.md) · [测试说明](docs/en-US/testing.md) · [仓库说明](docs/REPOSITORY_GUIDE.md) |
 
-完整目录请浏览[中文文档索引](docs/zh-CN/README.md)或[中英双语索引](docs/README.md)。
+完整目录请浏览[英文文档索引](docs/en-US/README.md)或[文档总览](docs/README.md)。
 
 <a id="contributing"></a>
 

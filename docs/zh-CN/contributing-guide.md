@@ -92,20 +92,18 @@
 - 排错。
 - 源码锚点。
 
-同一主题的中英文文档使用相同文件名，分别放在以下目录；暂缺译文时，应在导航中明确标注已有语言，避免链接到不存在的译文：
+公开文档位于 `docs/en-US/`，统一使用英文导航与文档间链接：
 
 ```text
-docs/zh-CN/
 docs/en-US/
 ```
 
 更新导航：
 
 - `docs/README.md`
-- `docs/zh-CN/README.md`
 - `docs/en-US/README.md`
 
-提交文档变更前，请检查本地链接、代码块闭合、中英文文件名对齐、语言导航覆盖率，以及根 README 中的 Go 版本是否与 `go.mod` 一致。版本化示例应尽量从 `go.mod`、`config.example.yaml` 等权威文件派生，避免手工同步。
+提交文档变更前，请检查本地链接、代码块闭合、文档索引覆盖率，以及根 README 中的 Go 版本是否与 `go.mod` 一致。版本化示例应尽量从 `go.mod`、`config.example.yaml` 等权威文件派生，避免手工同步。
 
 ## Review 关注点
 

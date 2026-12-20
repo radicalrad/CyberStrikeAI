@@ -1,7 +1,5 @@
 # API Reference
 
-[Chinese](../zh-CN/api-reference.md)
-
 CyberStrikeAI exposes built-in OpenAPI docs:
 
 ```text

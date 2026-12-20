@@ -258,7 +258,7 @@ chat:read / chat:write
 按需增加 project、vulnerability、knowledge 等权限
 ```
 
-也可使用 `admin` 作为机器人服务账号，但发送者仍需精确白名单；白名单内每个人都会获得完整权限并共享 admin 数据。详见[机器人指南](robot.md)。
+也可使用 `admin` 作为机器人服务账号，但发送者仍需精确白名单；白名单内每个人都会获得完整权限并共享 admin 数据。详见[机器人指南](../en-US/robot.md)。
 
 ---
 
@@ -381,7 +381,7 @@ curl -X POST http://localhost:8080/api/rbac/resource-assignments \
 
 ### 忘记了内置 `admin` 密码
 
-优先使用其他具备 `rbac:write` 权限的管理员账号重置。若没有可用的管理员会话，请按[排错指南中的管理员密码恢复流程](troubleshooting.md#忘记-admin-密码)在服务器上紧急重置。
+优先使用其他具备 `rbac:write` 权限的管理员账号重置。若没有可用的管理员会话，请按[排错指南中的管理员密码恢复流程](../en-US/troubleshooting.md#recover-a-forgotten-admin-password)在服务器上紧急重置。
 
 ### `write` 权限存在但全局配置仍被拒绝
 

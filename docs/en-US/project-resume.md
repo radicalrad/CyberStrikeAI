@@ -1,7 +1,5 @@
 # Resuming project conversations and reusing results
 
-[Chinese](../zh-CN/project-resume.md)
-
 When continuing work on the same project the next day, restore existing results before starting new work. A chat summary alone cannot recover script parameters, dependencies, success evidence, or previously tested unsuccessful approaches.
 
 ## What is restored automatically
