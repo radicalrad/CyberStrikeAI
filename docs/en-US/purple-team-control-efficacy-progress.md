@@ -14,7 +14,7 @@ Spec: [`purple-team-control-efficacy.md`](./purple-team-control-efficacy.md)
 ## Work log
 
 - Created feature branch and wrote specification.
-- Added optional `purple_team` configuration with validation and defaults (`internal/config/purple_team.go`, `config.example.yaml`, `docs/en-US/configuration.md`, `docs/zh-CN/configuration.md`).
+- Added optional `purple_team` configuration with validation and defaults (`internal/config/purple_team.go`, `config.example.yaml`, `docs/en-US/configuration.md`).
 - Added schema for call timestamps, telemetry sources, normalized alert events, technique observations, and alert links; populated call start/finish timestamps in `BeginCall`/`finishCall`.
 - Added offline ATT&CK lookup and deterministic tool/command rules (`telemetry_attck.go`), telemetry source/event storage, constant-time token/HMAC verification, idempotent ingestion, unique-edge auto-linking, manual observation/link/unlink, and cascade behavior.
 - Added derived alert status (`not_monitored`, `pending`, `fired`, `missed`, `suppressed`, `partial`), dwell-time deltas, coverage-aware evaluation, graph direct/rolled-up telemetry enrichment, projection aggregation, node detail telemetry, and kill-switch behavior.

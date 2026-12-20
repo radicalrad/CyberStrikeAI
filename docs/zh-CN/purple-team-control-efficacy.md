@@ -2,7 +2,7 @@
 
 本文档说明可选的深度测评扩展，用于将 SIEM、EDR 和 WAF 告警 Webhook 与探索图边、MITRE ATT&CK 技术以及停留时间差进行关联。
 
-面向使用者的操作说明见[用户指南](purple-team-control-efficacy-guide.md)与[实操演练](purple-team-control-efficacy-walkthrough.md)。
+面向使用者的操作说明见[用户指南](../en-US/purple-team-control-efficacy-guide.md)与[实操演练](../en-US/purple-team-control-efficacy-walkthrough.md)。
 
 ## 目标
 

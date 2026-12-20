@@ -1,6 +1,6 @@
 # 紫队控制有效性与 ATT&CK 遥测 — 用户指南
 
-[English](../en-US/purple-team-control-efficacy-guide.md) | [规范说明](purple-team-control-efficacy.md) | [实操演练](purple-team-control-efficacy-walkthrough.md) | [文档首页](../README.md)
+[English](../en-US/purple-team-control-efficacy-guide.md) | [规范说明](../en-US/purple-team-control-efficacy.md) | [实操演练](../en-US/purple-team-control-efficacy-walkthrough.md) | [文档首页](../README.md)
 
 本指南说明如何在 CyberStrikeAI 深度测评中使用可选的紫队控制有效性插件/扩展。该插件作为可选核心扩展内置于 CyberStrikeAI——无需安装单独的 Plugin Hub 容器或额外服务。它可将入站 SIEM、EDR 和 WAF Webhook 告警与探索图边、MITRE ATT&CK 技术、告警触发状态以及驻留时间差进行关联。
 
@@ -19,7 +19,7 @@
 
 ## 2. 启用扩展
 
-在 `config.yaml` 中添加或更新顶层 `purple_team` 配置段（参见 [config.example.yaml](../../config.example.yaml) 和[配置参考](configuration.md)）：
+在 `config.yaml` 中添加或更新顶层 `purple_team` 配置段（参见 [config.example.yaml](../../config.example.yaml) 和[配置参考](../en-US/configuration.md)）：
 
 ```yaml
 purple_team:
@@ -333,7 +333,7 @@ dwell_delta_ms = first_correlated_alert.fired_at - technique_observation.started
 
 ## 8. API 摘要
 
-所有管理端点都需要已认证会话，具备 `assessments:read`（GET）或 `assessments:write`（变更操作）权限，并拥有对该测评资源的访问权限。模式定义参见 [API 参考](api-reference.md) 以及应用内 OpenAPI 规范（`GET /api/openapi/spec`）。
+所有管理端点都需要已认证会话，具备 `assessments:read`（GET）或 `assessments:write`（变更操作）权限，并拥有对该测评资源的访问权限。模式定义参见 [API 参考](../en-US/api-reference.md) 以及应用内 OpenAPI 规范（`GET /api/openapi/spec`）。
 
 | 端点 | 用途 |
 | --- | --- |
@@ -401,8 +401,8 @@ curl -sS -X POST "$BASE/api/deep-assessments/$ASSESSMENT_ID/telemetry/sources" \
 
 ## 11. 相关文档
 
-- [规范与设计](purple-team-control-efficacy.md)
-- [实操演练](purple-team-control-efficacy-walkthrough.md)
-- [配置参考](configuration.md)
-- [API 参考](api-reference.md)
-- [深度测评用户指南](deep-assessments.md)
+- [规范与设计](../en-US/purple-team-control-efficacy.md)
+- [实操演练](../en-US/purple-team-control-efficacy-walkthrough.md)
+- [配置参考](../en-US/configuration.md)
+- [API 参考](../en-US/api-reference.md)
+- [深度测评用户指南](../en-US/deep-assessments.md)

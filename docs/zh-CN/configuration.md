@@ -319,7 +319,7 @@ purple_team:
 - `webhook_max_body_bytes`：入站 Webhook 请求体上限（1 KiB–2 MiB）。
 - `webhook_rate_limit_per_minute`：每个来源的 Webhook 请求上限，并配合按 IP 的请求限速。
 
-单个测评的来源管理、覆盖范围声明和通用 Webhook 信封格式见 [紫队控制有效性与 ATT&CK 遥测关联](purple-team-control-efficacy.md)，操作步骤见[用户指南](purple-team-control-efficacy-guide.md)与[实操演练](purple-team-control-efficacy-walkthrough.md)。
+单个测评的来源管理、覆盖范围声明和通用 Webhook 信封格式见 [紫队控制有效性与 ATT&CK 遥测关联](../en-US/purple-team-control-efficacy.md)，操作步骤见[用户指南](../en-US/purple-team-control-efficacy-guide.md)与[实操演练](../en-US/purple-team-control-efficacy-walkthrough.md)。
 
 ## 配置修改建议
 

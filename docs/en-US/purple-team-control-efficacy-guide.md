@@ -1,6 +1,6 @@
 # Purple-Team Control Efficacy and ATT&CK Telemetry — User Guide
 
-[Chinese](../zh-CN/purple-team-control-efficacy-guide.md) | [Specification](purple-team-control-efficacy.md) | [Walkthrough](purple-team-control-efficacy-walkthrough.md) | [Documentation home](../README.md)
+[Specification](purple-team-control-efficacy.md) | [Walkthrough](purple-team-control-efficacy-walkthrough.md) | [Documentation home](../README.md)
 
 This guide explains how to use the optional purple-team control-efficacy plugin/extension in CyberStrikeAI Deep Assessments. The plugin is built into CyberStrikeAI as an optional core extension — there is no separate Plugin Hub container or additional service to install. It correlates inbound SIEM, EDR, and WAF webhook alerts with exploration-graph edges, MITRE ATT&CK techniques, alert firing status, and dwell-time deltas.
 

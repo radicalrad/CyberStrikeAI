@@ -1,6 +1,6 @@
 # 紫队控制有效性实操演练
 
-[English](../en-US/purple-team-control-efficacy-walkthrough.md) | [用户指南](purple-team-control-efficacy-guide.md) | [规范说明](purple-team-control-efficacy.md) | [文档首页](../README.md)
+[English](../en-US/purple-team-control-efficacy-walkthrough.md) | [用户指南](../en-US/purple-team-control-efficacy-guide.md) | [规范说明](../en-US/purple-team-control-efficacy.md) | [文档首页](../README.md)
 
 本演练将从启用功能开始，逐步完成已触发告警、漏通告警、图覆盖层和报告。演练使用内置的通用 Webhook 适配器和 `curl`，因此无需外部 SIEM、EDR 或 WAF。
 
@@ -194,7 +194,7 @@ curl -sS -X POST "$CSAI_BASE/api/deep-assessments/$ASSESSMENT_ID/telemetry/sourc
 }
 ```
 
-完整的 API 列表和状态码请参见[用户指南](purple-team-control-efficacy-guide.md#8-api-摘要)、[API 参考](api-reference.md)，以及受保护的 OpenAPI 文档 `GET /api/openapi/spec`。
+完整的 API 列表和状态码请参见[用户指南](../en-US/purple-team-control-efficacy-guide.md#8-api-summary)、[API 参考](../en-US/api-reference.md)，以及受保护的 OpenAPI 文档 `GET /api/openapi/spec`。
 
 ## 11. 演练故障排除
 

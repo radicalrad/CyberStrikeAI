@@ -1,6 +1,6 @@
 # Purple-Team Control Efficacy Walkthrough
 
-[Chinese](../zh-CN/purple-team-control-efficacy-walkthrough.md) | [User Guide](purple-team-control-efficacy-guide.md) | [Specification](purple-team-control-efficacy.md) | [Documentation home](../README.md)
+[User Guide](purple-team-control-efficacy-guide.md) | [Specification](purple-team-control-efficacy.md) | [Documentation home](../README.md)
 
 This walkthrough takes you from an enabled feature to a fired alert, a missing alert, graph overlay, and report. It uses the built-in generic webhook adapter and `curl`, so no external SIEM, EDR, or WAF is required.
 

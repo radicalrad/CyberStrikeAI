@@ -364,7 +364,7 @@ C2：
 
 ## 深度测评控制效能与 ATT&CK 遥测
 
-可选的紫队遥测关联默认禁用，通过顶层 `purple_team` 配置段启用。完整规范、数据模型、状态语义、安全模型和配置字段见 [紫队控制效能与 ATT&CK 遥测](purple-team-control-efficacy.md)，配置与操作说明见[用户指南](purple-team-control-efficacy-guide.md)，实操示例见[演练](purple-team-control-efficacy-walkthrough.md)。
+可选的紫队遥测关联默认禁用，通过顶层 `purple_team` 配置段启用。完整规范、数据模型、状态语义、安全模型和配置字段见 [紫队控制效能与 ATT&CK 遥测](../en-US/purple-team-control-efficacy.md)，配置与操作说明见[用户指南](../en-US/purple-team-control-efficacy-guide.md)，实操示例见[演练](../en-US/purple-team-control-efficacy-walkthrough.md)。
 
 已认证的管理端点沿用现有的 `assessments:read` / `assessments:write` RBAC 和测评资源范围：
 
