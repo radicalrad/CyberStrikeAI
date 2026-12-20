@@ -55,8 +55,8 @@ CyberStrikeAI is an open-source cybersecurity agent workbench built with **Go + 
 
 | Dependency | Requirement | Purpose |
 | --- | --- | --- |
-| Go | 1.26.12+ ([go.mod](go.mod)) | Build the backend server and runtime builder |
-| Node.js and npm | Node.js 22.19+ | Build and run the Pi worker (and optional frontend rebuilds) |
+| Go | 1.27.5+ ([go.mod](go.mod)) | Build the backend server and runtime builder |
+| Node.js and npm | Node.js 26.15.1+ | Build and run the Pi worker (and optional frontend rebuilds) |
 | Python | 3.10+, with `venv` support | Launcher and Python tool dependencies |
 | Git | Available on `PATH` | Clone source and run Web one-click updates |
 

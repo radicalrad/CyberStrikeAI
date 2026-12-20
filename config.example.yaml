@@ -212,7 +212,7 @@ shodan:
   api_key: "" # Shodan API Key; can also be configured via the SHODAN_API_KEY environment variable
 # Agent configuration
 # When the maximum number of iterations is reached, the AI automatically summarizes the test results
-# Pi runtime (Node.js >=22.19). Build with: bash scripts/build-pi-runtime.sh
+# Pi runtime (Node.js >=26.15.1). Build with: bash scripts/build-pi-runtime.sh
 agent_runtime:
   engine: pi # Pi is the only agent runtime
   node_path: node

@@ -6,7 +6,7 @@ CyberStrikeAI 仅使用 Pi 1.10.0（`@earendil-works/pi-coding-agent`、`pi-ai`�
 
 ## 构建与使用
 
-需要 Go（版本见 go.mod）和 Node.js >=22.19。
+需要 Go（版本见 go.mod）和 Node.js >=26.15.1。
 
 ```sh
 bash scripts/build-pi-runtime.sh
@@ -33,7 +33,7 @@ agent_runtime:
 
 非 OpenAI 官方渠道的 Chat Completions 请求使用 `system` 发送系统指令，避免启用思考后被 Pi 自动改成部分兼容接口不支持的 `developer` 角色。推理控制参数由 Pi 原生按协议与 `compat.thinkingFormat`（如 `deepseek`、`openai`、`qwen`、`qwen-chat-template`、`chat-template`、`zai`、`openrouter`、`together`、`string-thinking`；`output_config_effort` 继续经 `extra_request_fields` 下发 `output_config`）以及 `thinkingLevelMap`（保留 `xhigh`/`max` 原样下发，已知支持 `none` 的官方 OpenAI 模型在关闭时映射 `off -> none`）统一生成，Go 不再重复双写 `thinking` 或 `reasoning_effort`；`mode: auto` 且未配置 `effort` 时不附加推理参数，沿用服务端默认行为。主模型、备用模型及后台生成共用同一套映射。OpenAI 官方渠道和 Responses／Anthropic 原生协议保留 SDK 的角色与推理处理。外部 MCP 工具在传入 Pi 时携带服务器 `namespace`，供 `codemode`（`api()` 与延迟工具命名空间清单）及 `tool_search` 原生分组。
 
-新服务会在接受请求前补建缺失的匹配 Worker 并检查启动握手，因此首次从 Eino 升级时，即使旧更新器只编译 Go，也能准备运行组件。补建需要 Node.js >=22.19、npm 和锁定的 npm 依赖下载渠道；失败会阻止启动并提示修复方法。已有匹配构建包时不再安装依赖。
+新服务会在接受请求前补建缺失的匹配 Worker 并检查启动握手，因此首次从 Eino 升级时，即使旧更新器只编译 Go，也能准备运行组件。补建需要 Node.js >=26.15.1、npm 和锁定的 npm 依赖下载渠道；失败会阻止启动并提示修复方法。已有匹配构建包时不再安装依赖。
 
 ## 执行边界
 

@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22.19.0'
+          node-version: '26.15.1'
           cache: npm
           cache-dependency-path: runtime/pi/package-lock.json
       - uses: actions/setup-go@v5
@@ -102,7 +102,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22.19.0'
+          node-version: '26.15.1'
       - name: Audit production dependencies
         working-directory: ${{ matrix.directory }}
         run: npm audit --omit=dev --audit-level=high

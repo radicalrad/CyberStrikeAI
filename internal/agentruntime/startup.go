@@ -60,7 +60,7 @@ func EnsurePiRuntimeWithProxy(ctx context.Context, node, configuredWorker, proxy
 	defer stdout.Close()
 	cmd.Stderr = io.Discard
 	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("start Pi runtime (requires Node.js >=22.19): %w", err)
+		return fmt.Errorf("start Pi runtime (requires Node.js >=26.15.1): %w", err)
 	}
 	defer func() { _ = cmd.Process.Kill(); _ = cmd.Wait() }()
 	scanner := bufio.NewScanner(stdout)
@@ -68,7 +68,7 @@ func EnsurePiRuntimeWithProxy(ctx context.Context, node, configuredWorker, proxy
 	var ready record
 	if !scanner.Scan() || json.Unmarshal(scanner.Bytes(), &ready) != nil ||
 		ready.Type != "ready" || ready.Version != ProtocolVersion || ready.SDKVersion != PiSDKVersion {
-		return fmt.Errorf("Pi runtime readiness check failed; verify Node.js >=22.19 and rebuild with bash scripts/build-pi-runtime.sh")
+		return fmt.Errorf("Pi runtime readiness check failed; verify Node.js >=26.15.1 and rebuild with bash scripts/build-pi-runtime.sh")
 	}
 	return nil
 }

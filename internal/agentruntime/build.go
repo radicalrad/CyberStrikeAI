@@ -128,11 +128,11 @@ func preparePiRuntimeWithEnv(ctx context.Context, root, node string, baseEnv []s
 		node = "node"
 	}
 	if node, err = exec.LookPath(node); err != nil {
-		return "", fmt.Errorf("Pi requires Node.js >=22.19: %w", err)
+		return "", fmt.Errorf("Pi requires Node.js >=26.15.1: %w", err)
 	}
-	check := exec.CommandContext(ctx, node, "-e", `const [a,b]=process.versions.node.split('.').map(Number);process.exit(a>22||(a===22&&b>=19)?0:1)`)
+	check := exec.CommandContext(ctx, node, "-e", `const [a,b,c]=process.versions.node.split('.').map(Number);process.exit(a>26||(a===26&&(b>15||(b===15&&c>=1)))?0:1)`)
 	if err = check.Run(); err != nil {
-		return "", fmt.Errorf("Pi requires Node.js >=22.19")
+		return "", fmt.Errorf("Pi requires Node.js >=26.15.1")
 	}
 	for _, args := range [][]string{{"ci", "--ignore-scripts", "--no-audit", "--no-fund"}, {"run", "build"}} {
 		cmd := exec.CommandContext(ctx, "npm", args...)
