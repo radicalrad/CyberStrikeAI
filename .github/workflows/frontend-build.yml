@@ -10,8 +10,13 @@ permissions:
   contents: read
 jobs:
   build:
+    name: Frontend build (shard ${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,5 +42,5 @@ jobs:
       - name: Install Chromium for isolated UI tests
         working-directory: web/frontend
         run: npx playwright install --with-deps chromium
-      - name: Browser regression tests
-        run: npm run --prefix web/frontend test:ui -- --reporter=line
+      - name: Browser regression tests (shard ${{ matrix.shard }}/3)
+        run: npm run --prefix web/frontend test:ui -- --reporter=line --shard=${{ matrix.shard }}/3
