@@ -1,5 +1,5 @@
 import { test, expect, visit, UI_PERMISSIONS } from './fixtures.mjs';
-const config={fetch_enabled:false,http_enabled:false,record_http:false,record_llm:false,script_review:false,allow_private_http:false,retention_days:7,max_body_bytes:262144,sandbox:{enabled:false,image:'ghcr.io/sycun/cyberstrikeai:kali',network:'none',memory_mib:1024,cpus:1,pids:128}};
+const config={fetch_enabled:false,http_enabled:false,record_http:false,record_llm:false,script_review:false,allow_private_http:false,retention_days:7,max_body_bytes:262144,sandbox:{enabled:false,image:'ghcr.io/radicalrad/cyberstrikeai:kali',network:'none',memory_mib:1024,cpus:1,pids:128}};
 test.describe('global operations',()=>{
  test.use({appPermissions:[...UI_PERMISSIONS,'config:write']});
  test('configures shared services and checks sandbox availability',async({page,mockApi})=>{

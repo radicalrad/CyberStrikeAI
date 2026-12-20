@@ -58,25 +58,24 @@ https://127.0.0.1:8080/
 
 仓库内置多阶段 `Dockerfile` 与 `docker-compose.yml`，提供两种镜像档位（均支持 `linux/amd64` 与 `linux/arm64`）：
 
-| 镜像档位 | 预构建镜像标签 / 构建 target | 基础环境与预装范围 | 适用场景 |
+| 镜像档位 | 镜像标签 / 构建 target | 基础环境与预装范围 | 适用场景 |
 | --- | --- | --- | --- |
-| **标准轻量版（默认）** | `ghcr.io/sycun/cyberstrikeai:latest`（`--target slim`） | Debian Bookworm Slim + Go 服务 + Node.js 26（Pi 1.10.0）+ Python `venv` + `nmap` / `curl` / `dig` / `nc` / `git` | 体积小、启动快；通过外部 MCP 接入工具或仅用内置/Python 工具 |
-| **Kali 工具增强版** | `ghcr.io/sycun/cyberstrikeai:kali`（`--target kali`） | Kali Rolling + 上述平台运行时 + 常见渗透测试 CLI（`nmap`、`sqlmap`、`nuclei`、`ffuf`、`gobuster`、`subfinder`、`httpx-toolkit`、`hydra`、`nikto`、`whatweb`、`radare2` 等） | 开箱即用的容器化安全测试执行环境 |
+| **标准轻量版** | `ghcr.io/radicalrad/cyberstrikeai:latest`（`--target slim`，Dockerfile 默认） | Debian Bookworm Slim + Go 服务 + Node.js 26（Pi 1.10.0）+ Python `venv` + `nmap` / `curl` / `dig` / `nc` / `git` | 体积小、启动快；通过外部 MCP 接入工具或仅用内置/Python 工具 |
+| **Kali 工具增强版** | `ghcr.io/radicalrad/cyberstrikeai:kali`（`--target kali`，Docker Compose 默认目标） | Kali Rolling + 上述平台运行时 + 常见渗透测试 CLI（`nmap`、`sqlmap`、`nuclei`、`ffuf`、`gobuster`、`subfinder`、`httpx-toolkit`、`hydra`、`nikto`、`whatweb`、`radare2` 等） | 开箱即用的容器化安全测试执行环境 |
 
-### 1. 使用 Docker Compose 启动
+### 1. 使用 Docker Compose 从源码构建并启动
 
 ```bash
 cp .env.example .env
 
-# 直接拉取 GHCR 预构建镜像启动（如需 Kali 全量工具版，修改 .env 中 CSAI_IMAGE=ghcr.io/sycun/cyberstrikeai:kali）
-docker compose up -d
-
-# 或在本地构建镜像并启动（如需构建 Kali 档位：CSAI_DOCKER_TARGET=kali docker compose up -d --build）
+# 始终从本地源码构建目标为 kali Linux 的镜像并启动容器
 docker compose up -d --build
 
 # 首次启动查看自动生成的初始 admin 密码
 docker compose logs -f cyberstrike-ai
 ```
+
+`docker-compose.yml` 将本地构建的镜像标记为 `ghcr.io/radicalrad/cyberstrikeai:kali`，并固定 `pull_policy: build` 与 `target: kali`，因此始终从本地源码构建，不会拉取 GHCR 预构建镜像。若希望在镜像构建期间同步从 `web/frontend` 重新编译前端，可在 `.env` 中设置 `BUILD_FRONTEND=true`；默认使用 `web/static` 中已提交的前端产物。
 
 国内网络环境在本地执行 `--build` 时，可在 `.env` 中取消注释镜像加速源：
 
@@ -105,9 +104,9 @@ NPM_REGISTRY=https://registry.npmmirror.com
   ```bash
   docker compose exec -it cyberstrike-ai cyberstrike-ai --reset-admin-password
   ```
-- **升级容器版本**：容器模式默认禁用容器内拉取源码重编译（保持运行镜像无编译工具链、干净可复现）。升级时直接拉取新镜像或重建即可，数据卷与 `config.yaml` 会自动保留并同步新版本号：
+- **升级容器版本**：容器模式默认禁用容器内拉取源码重编译（保持运行镜像无编译工具链、干净可复现）。升级时从源码重新构建即可，数据卷与 `config.yaml` 会自动保留并同步新版本号：
   ```bash
-  docker compose pull && docker compose up -d
+  docker compose build --pull && docker compose up -d
   ```
 
 ## 源码运行

@@ -92,17 +92,16 @@ git clone --branch main https://github.com/radicalrad/CyberStrikeAI.git
 cd CyberStrikeAI
 cp .env.example .env
 
-# Option A: Pull prebuilt multi-arch image from GHCR (set CSAI_IMAGE=ghcr.io/sycun/cyberstrikeai:kali for preinstalled Kali tools)
-docker compose up -d
-
-# Option B: Build locally (defaults to slim; set CSAI_DOCKER_TARGET=kali for the full security-tools image)
+# Build from local source with the Kali Linux tooling target and start
 docker compose up -d --build
 
 # View the initial admin password printed on first boot
 docker compose logs -f cyberstrike-ai
 ```
 
-By default the container serves `https://localhost:8080/` (set `CYBERSTRIKE_HTTP=true` in `.env` for plain HTTP behind a reverse proxy). Configuration, SQLite databases, Pi sessions, uploads, and logs persist under `./docker-data/`. Upgrade anytime via `docker compose pull && docker compose up -d`. See [Deployment Guide · Docker Deployment](docs/en-US/deployment.md#docker-deployment) for details.
+`docker-compose.yml` always builds from the local source tree using the `kali` target (`pull_policy: build`) and does not pull a prebuilt GHCR image. Set `BUILD_FRONTEND=true` in `.env` if you want the frontend bundle rebuilt from `web/frontend` during the image build.
+
+By default the container serves `https://localhost:8080/` (set `CYBERSTRIKE_HTTP=true` in `.env` for plain HTTP behind a reverse proxy). Configuration, SQLite databases, Pi sessions, uploads, and logs persist under `./docker-data/`. Upgrade by rebuilding from source with `docker compose build --pull && docker compose up -d`. See [Deployment Guide · Docker Deployment](docs/en-US/deployment.md#docker-deployment) for details.
 
 </details>
 

@@ -129,7 +129,7 @@ func Normalize(c config.OperationsConfig) config.OperationsConfig {
 		c.MaxBodyBytes = 256 << 10
 	}
 	if c.Sandbox.Image == "" {
-		c.Sandbox.Image = "ghcr.io/sycun/cyberstrikeai:kali"
+		c.Sandbox.Image = "ghcr.io/radicalrad/cyberstrikeai:kali"
 	}
 	if c.Sandbox.Network == "" {
 		c.Sandbox.Network = "none"

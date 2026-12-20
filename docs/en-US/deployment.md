@@ -43,25 +43,24 @@ For long-running service, boot-time startup, managed logs, and crash recovery, p
 
 CyberStrikeAI provides a multi-stage `Dockerfile` and `docker-compose.yml` with two image flavors (both published for `linux/amd64` and `linux/arm64`):
 
-| Flavor | Prebuilt Tag / Build Target | Runtime Contents | Best For |
+| Flavor | Image Tag / Build Target | Runtime Contents | Best For |
 | --- | --- | --- | --- |
-| **Slim (default)** | `ghcr.io/sycun/cyberstrikeai:latest` (`--target slim`) | Debian Bookworm Slim + Go server + Node.js 26 (Pi 1.10.0) + Python `venv` + `nmap` / `curl` / `dig` / `nc` / `git` | Fast startup, compact footprint, external MCP servers or Python/HTTP assessments |
-| **Kali Full Tooling** | `ghcr.io/sycun/cyberstrikeai:kali` (`--target kali`) | Kali Rolling + platform runtime + preinstalled offensive CLI tools (`nmap`, `sqlmap`, `nuclei`, `ffuf`, `gobuster`, `subfinder`, `httpx-toolkit`, `hydra`, `nikto`, `whatweb`, `radare2`, etc.) | Turnkey containerized security testing environment |
+| **Slim** | `ghcr.io/radicalrad/cyberstrikeai:latest` (`--target slim`, Dockerfile default) | Debian Bookworm Slim + Go server + Node.js 26 (Pi 1.10.0) + Python `venv` + `nmap` / `curl` / `dig` / `nc` / `git` | Fast startup, compact footprint, external MCP servers or Python/HTTP assessments |
+| **Kali Full Tooling** | `ghcr.io/radicalrad/cyberstrikeai:kali` (`--target kali`, Docker Compose target) | Kali Rolling + platform runtime + preinstalled offensive CLI tools (`nmap`, `sqlmap`, `nuclei`, `ffuf`, `gobuster`, `subfinder`, `httpx-toolkit`, `hydra`, `nikto`, `whatweb`, `radare2`, etc.) | Turnkey containerized security testing environment |
 
-### 1. Start with Docker Compose
+### 1. Build from Source and Start with Docker Compose
 
 ```bash
 cp .env.example .env
 
-# Pull prebuilt image from GHCR (set CSAI_IMAGE=ghcr.io/sycun/cyberstrikeai:kali in .env for the Kali flavor)
-docker compose up -d
-
-# Or build locally from source (for Kali target: CSAI_DOCKER_TARGET=kali docker compose up -d --build)
+# Always builds the local source tree with target=kali and starts the container
 docker compose up -d --build
 
 # Check the initial admin password generated on first start
 docker compose logs -f cyberstrike-ai
 ```
+
+`docker-compose.yml` tags the locally built image as `ghcr.io/radicalrad/cyberstrikeai:kali` and sets `pull_policy: build`, `target: kali`, so it always builds from the local source tree and never pulls the prebuilt GHCR images. Set `BUILD_FRONTEND=true` in `.env` to rebuild the frontend from `web/frontend`; otherwise the committed bundle in `web/static` is used.
 
 ### 2. Persistent Volumes and Config Handling
 
@@ -82,9 +81,9 @@ By default, `docker-compose.yml` persists state under `./docker-data/` (customiz
   ```bash
   docker compose exec -it cyberstrike-ai cyberstrike-ai --reset-admin-password
   ```
-- **Upgrading**: In-container source pulls and recompilation are disabled in container mode to keep images lean and immutable. Upgrade by pulling or rebuilding the image; mounted volumes are preserved and `config.yaml`'s `version` badge syncs automatically:
+- **Upgrading**: In-container source pulls and recompilation are disabled in container mode to keep images lean and immutable. Upgrade by rebuilding from source with `docker compose build --pull && docker compose up -d`; mounted volumes are preserved and `config.yaml`'s `version` badge syncs automatically:
   ```bash
-  docker compose pull && docker compose up -d
+  docker compose build --pull && docker compose up -d
   ```
 
 Source run:

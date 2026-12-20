@@ -88,17 +88,16 @@ git clone --branch main https://github.com/Sycun/CyberStrikeAI.git
 cd CyberStrikeAI
 cp .env.example .env
 
-# 方式 A：直接拉取 GHCR 预构建镜像启动（默认 slim 标准版；全量工具版可设 CSAI_IMAGE=ghcr.io/sycun/cyberstrikeai:kali）
-docker compose up -d
-
-# 方式 B：本地构建镜像启动（默认 slim；如需预装 Kali 安全工具链可加 CSAI_DOCKER_TARGET=kali）
+# 从本地源码构建 Kali Linux 工具增强版镜像并启动
 docker compose up -d --build
 
 # 查看首次启动输出的初始 admin 密码
 docker compose logs -f cyberstrike-ai
 ```
 
-默认监听 `https://localhost:8080/`（若前置反向代理或仅需明文 HTTP，可在 `.env` 中设置 `CYBERSTRIKE_HTTP=true`）。配置、SQLite 数据库、Pi 会话、上传附件与日志均持久化在 `./docker-data/` 下；容器升级直接执行 `docker compose pull && docker compose up -d` 即可。完整说明见[部署指南 · Docker 部署](docs/zh-CN/deployment.md#docker-部署)。
+`docker-compose.yml` 始终从本地源码目录构建 `kali` 目标镜像（`pull_policy: build`），不会拉取 GHCR 预构建镜像。如需在镜像构建时同步重新编译前端，请在 `.env` 中设置 `BUILD_FRONTEND=true`。
+
+默认监听 `https://localhost:8080/`（若前置反向代理或仅需明文 HTTP，可在 `.env` 中设置 `CYBERSTRIKE_HTTP=true`）。配置、SQLite 数据库、Pi 会话、上传附件与日志均持久化在 `./docker-data/` 下；容器升级请从源码重新构建：`docker compose build --pull && docker compose up -d`。完整说明见[部署指南 · Docker 部署](docs/zh-CN/deployment.md#docker-部署)。
 
 </details>
 

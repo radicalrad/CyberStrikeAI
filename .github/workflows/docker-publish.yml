@@ -45,6 +45,7 @@ concurrency:
 
 env:
   REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository_owner }}/cyberstrikeai
 
 permissions:
   contents: read
@@ -88,16 +89,17 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/cyberstrikeai
+          # Always publish under the current repository/fork owner, never the upstream owner.
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           flavor: |
             latest=${{ matrix.flavor == 'slim' && 'auto' || 'false' }}
-            suffix=${{ matrix.flavor == 'kali' && '-kali' || '' }}
           tags: |
+            type=raw,value=latest,enable=${{ matrix.flavor == 'slim' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
             type=raw,value=slim,enable=${{ matrix.flavor == 'slim' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
             type=raw,value=kali,enable=${{ matrix.flavor == 'kali' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=sha,prefix=sha-
+            type=semver,pattern={{version}},suffix=${{ matrix.flavor == 'kali' && '-kali' || '' }}
+            type=semver,pattern={{major}}.{{minor}},suffix=${{ matrix.flavor == 'kali' && '-kali' || '' }}
+            type=sha,prefix=sha-,suffix=${{ matrix.flavor == 'kali' && '-kali' || '' }}
 
       - name: Build and push Docker image (${{ matrix.flavor }})
         uses: docker/build-push-action@v6

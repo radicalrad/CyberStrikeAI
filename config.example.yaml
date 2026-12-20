@@ -687,7 +687,7 @@ operations:
   max_body_bytes: 262144 # Per request/response body limit, 4 KiB–2 MiB
   sandbox:
     enabled: false
-    image: ghcr.io/sycun/cyberstrikeai:kali
+    image: ghcr.io/radicalrad/cyberstrikeai:kali
     network: none # none disables network; bridge connects directly; or an admin-precreated Docker network
     memory_mib: 1024
     cpus: 1
