@@ -1,6 +1,6 @@
 # HTTP test tool proxy pool
 
-[中文](../zh-CN/http-proxy-pool.md) | [Documentation home](README.md)
+[Chinese](../zh-CN/http-proxy-pool.md) | [Documentation home](README.md)
 
 `http-framework-test` accepts a user-supplied proxy list and/or provider endpoint. It switches proxies within a bounded attempt budget on transport failures or configured HTTP status codes, and reuses a successful proxy. Settings → Proxy settings can manage egress for this HTTP tool; the default remains per-call arguments.
 

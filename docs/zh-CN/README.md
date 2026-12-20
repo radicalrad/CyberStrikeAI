@@ -19,16 +19,18 @@
 
 ## 功能指南
 
+- [深度测评与长程恢复](deep-assessments.md) · [批量任务管理](task-management.md) · [全局联网搜索](web-search.md)
 - [项目任务续接](project-resume.md) · [Token 用量分析](token-usage-monitoring.md)
 - [HTTP 测试工具代理池](http-proxy-pool.md)
 - [资产管理](asset-management.md) · [知识库](knowledge-base.md) · [机器人接入](robot.md) · [视觉分析](VISION.md)
 - [WebShell](webshell.md) · [C2](c2.md) · [MCP 联邦](mcp-federation.md)
+- [ASM 平台能力与适配基线](asm-platform-capability-baseline.md) · [漏洞报告下载](word-reports.md)
 
 ## 运维与参考
 
 - [部署指南](deployment.md) · [配置参考](configuration.md) · [配置画像](configuration-profiles.md)
-- [安全加固](security-hardening.md) · [审计与监控](audit-and-monitoring.md) · [运维 Runbooks](runbooks.md)
-- [API 参考](api-reference.md) · [API Recipes](api-recipes.md) · [排错指南](troubleshooting.md)
+- [全局能力与任务容器](global-operations.md) · [安全加固](security-hardening.md) · [审计与监控](audit-and-monitoring.md) · [运维 Runbooks](runbooks.md)
+- [API 参考](api-reference.md) · [API Recipes](api-recipes.md) · [异步对话 API](async-conversation-api.md) · [排错指南](troubleshooting.md)
 
 ## 开发与发布
 
@@ -36,5 +38,3 @@
 - [测试指南](testing.md) · [贡献规范](contributing-guide.md) · [发布流程](release-process.md)
 
 - [Pi 原生运行时与迁移](pi-runtime.md)
-
-- [批量任务管理](task-management.md) · [深度测评与长程恢复](deep-assessments.md)

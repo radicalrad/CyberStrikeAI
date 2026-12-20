@@ -6,9 +6,8 @@ On 2026-11-11, the personal repository was renamed from `CyberStrikeAI-personal`
 
 | Repository | Responsibility |
 | --- | --- |
-| [Sycun/CyberStrikeAI](https://github.com/Sycun/CyberStrikeAI) | Personal maintenance mainline. Daily fixes, optimizations, and documentation are stored, used, and verified here. |
-| [Sycun/csai-decouple-refactor](https://github.com/Sycun/csai-decouple-refactor) | Separate architecture experiment line exploring layered decoupling and pluginization; completion status is governed by the code and verification records in that repository. |
-| [AIPentest/CyberStrikeAI](https://github.com/AIPentest/CyberStrikeAI) | Official upstream. Both the personal maintenance line and the refactoring line retain the original history, license, and copyright notices. |
+| [radicalrad/CyberStrikeAI](https://github.com/radicalrad/CyberStrikeAI) | Community fork maintenance mainline. Daily fixes, optimizations, and documentation are stored, used, and verified here. |
+| [AIPentest/CyberStrikeAI](https://github.com/AIPentest/CyberStrikeAI) | Official upstream. The original history, license, and copyright notices are preserved across the maintenance line. |
 
 The personal mainline and the architecture experiment line evolve separately; not all branches are automatically merged into one release.
 
