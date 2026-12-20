@@ -35,7 +35,7 @@ func TestDefaultGovernmentProtection(t *testing.T) {
 			if match == nil || match.MatchedText != test.match {
 				t.Fatalf("Check = %+v, want match %q", match, test.match)
 			}
-			if !strings.Contains(match.Message, test.match) || !strings.Contains(match.Message, "attacking government websites is prohibited") {
+			if !strings.Contains(match.Message, test.match) || !strings.Contains(match.Message, "Attacks on government websites are prohibited") {
 				t.Fatalf("unexpected reminder: %q", match.Message)
 			}
 		})
