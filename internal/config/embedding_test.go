@@ -1,6 +1,11 @@
 package config
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
 
 func TestEmbeddingConfig_OpenAICfgEffective_CustomEndpointClearsHeaders(t *testing.T) {
 	base := OpenAIConfig{
@@ -33,6 +38,37 @@ func TestEmbeddingConfig_OpenAICfgEffective_CustomEndpointClearsHeaders(t *testi
 	}
 	if len(custom.Headers) != 0 {
 		t.Fatalf("custom endpoint must not inherit channel headers, got %v", custom.Headers)
+	}
+}
+
+func TestConfig_EmbeddingOpenCodeGoInheritsChannelEndpointAndKey(t *testing.T) {
+	cfg := &Config{
+		AI: AIConfig{
+			DefaultChannel: "opencode-go",
+			Channels: map[string]AIChannelConfig{
+				"opencode-go": {
+					Name:     "opencode go",
+					Provider: "opencode-go",
+					BaseURL:  "https://opencode.ai/inference/go",
+					APIKey:   "sk-opencode",
+					Model:    "deepseek-v4.1-flash",
+				},
+			},
+		},
+		Knowledge: KnowledgeConfig{
+			Embedding: EmbeddingConfig{Model: "text-embedding-test"},
+		},
+	}
+
+	eff, ok := cfg.EmbeddingOpenAIConfig()
+	if !ok {
+		t.Fatal("expected default OpenCode Go embedding channel resolution")
+	}
+	if eff.Provider != "opencode-go" || eff.APIKey != "sk-opencode" {
+		t.Fatalf("unexpected inherited OpenCode Go config: %+v", eff)
+	}
+	if got := eff.OpenAIBaseURL(); got != OpenCodeGoOpenAIBaseURL {
+		t.Fatalf("OpenAIBaseURL = %q, want %q", got, OpenCodeGoOpenAIBaseURL)
 	}
 }
 
@@ -87,6 +123,57 @@ func TestConfig_EmbeddingChannelReuseAndDefault(t *testing.T) {
 	cfg.Knowledge.Embedding.ChannelID = "missing-channel"
 	if _, ok := cfg.EmbeddingOpenAIConfig(); ok {
 		t.Fatal("expected missing explicit channel to fail closed")
+	}
+}
+
+func TestConfig_EmbeddingLegacyTemplatePlaceholdersAreCleared(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	data := strings.Join([]string{
+		"ai:",
+		"  default_channel: opencode-go",
+		"  channels:",
+		"    opencode-go:",
+		"      name: opencode go",
+		"      provider: openai_compatible",
+		"      base_url: https://opencode.ai/inference/go",
+		"      api_key: oc_sk_real",
+		"      model: deepseek-v4.1-flash",
+		"knowledge:",
+		"  enabled: false",
+		"  embedding:",
+		"    provider: openai",
+		"    model: text-embedding-v4",
+		"    base_url: https://dashscope.aliyuncs.com/compatible-mode/v1",
+		"    api_key: sk-xxxxxxx",
+		"",
+	}, "\n")
+	if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+		t.Fatalf("write config: %v", err)
+	}
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	emb := cfg.Knowledge.Embedding
+	if emb.Provider != "" || emb.BaseURL != "" || emb.APIKey != "" || emb.Model != "text-embedding-v4" {
+		t.Fatalf("legacy embedding placeholders not cleared: %+v", emb)
+	}
+	eff, ok := cfg.EmbeddingOpenAIConfig()
+	if !ok {
+		t.Fatal("expected embedding endpoint resolution")
+	}
+	if eff.APIKey != "oc_sk_real" || eff.OpenAIBaseURL() != "https://opencode.ai/inference/go/openai/v1" {
+		t.Fatalf("expected OpenCode Go channel inheritance, got %+v base=%q", eff, eff.OpenAIBaseURL())
+	}
+
+	// A real DashScope key must not be discarded.
+	emb.Provider = "openai"
+	emb.BaseURL = legacyEmbeddingExampleBaseURL
+	emb.APIKey = "sk-real-dashscope-key"
+	emb.normalizeLegacyEmbeddingTemplate()
+	if emb.APIKey != "sk-real-dashscope-key" || emb.BaseURL != legacyEmbeddingExampleBaseURL {
+		t.Fatalf("real custom endpoint was unexpectedly cleared: %+v", emb)
 	}
 }
 

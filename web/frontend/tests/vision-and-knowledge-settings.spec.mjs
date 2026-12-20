@@ -411,4 +411,101 @@ test.describe('vision and knowledge frontend configuration', () => {
         await page.getByRole('option', { name: /Embedder/ }).click();
         await expect(probePanel.getByRole('button', { name: '删除通道', exact: true })).toBeDisabled();
     });
+
+    test('selecting an OpenCode Go channel clears stale DashScope embedding endpoint and key overrides', async ({ page, mockApi }) => {
+        const state = {
+            ai: {
+                default_channel: 'opencode-go',
+                channels: {
+                    'opencode-go': {
+                        name: 'opencode go',
+                        provider: 'openai_compatible',
+                        base_url: 'https://opencode.ai/inference/go',
+                        model: 'deepseek-v4.1-flash',
+                        api_key: '********'
+                    }
+                }
+            },
+            vision: { enabled: false, model: '' },
+            knowledge: {
+                enabled: true,
+                base_path: 'knowledge_base',
+                embedding: {
+                    channel_id: '',
+                    provider: 'openai',
+                    model: 'text-embedding-v4',
+                    base_url: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+                    api_key: '********'
+                },
+                retrieval: { top_k: 5, similarity_threshold: 0.4, multi_query: { max_queries: 4 }, rerank: {}, post_retrieve: {} },
+                indexing: { chunk_size: 512, chunk_overlap: 50 }
+            },
+            tools: []
+        };
+
+        mockApi.respond('GET', '/api/config', () => ({ json: state }));
+        mockApi.respond('POST', '/api/config/test-embedding', { json: {
+            success: true,
+            model: 'text-embedding-v4',
+            dimensions: 1024,
+            latency_ms: 66
+        } });
+        mockApi.respond('PUT', '/api/config', ({ body }) => {
+            if (body.knowledge) {
+                state.knowledge = {
+                    ...state.knowledge,
+                    ...body.knowledge,
+                    embedding: {
+                        ...state.knowledge.embedding,
+                        ...body.knowledge.embedding,
+                        api_key: body.knowledge.embedding?.api_key ? '********' : ''
+                    }
+                };
+            }
+            return { json: {} };
+        });
+        mockApi.respond('POST', '/api/config/apply', { json: {} });
+
+        const main = await visit(page, 'settings?section=knowledge');
+        const knowledge = main.locator('.settings-knowledge-panel');
+
+        // Legacy saved overrides are shown initially.
+        await expect(knowledge.getByLabel('API 地址', { exact: true })).toHaveValue('https://dashscope.aliyuncs.com/compatible-mode/v1');
+
+        // Selecting the OpenCode Go channel must reuse its endpoint and API key instead of stale DashScope values.
+        const channelSelect = knowledge.getByRole('combobox', { name: '复用模型通道', exact: true });
+        await channelSelect.click();
+        await page.getByRole('option').filter({ hasText: /^opencode go$/ }).click();
+        await expect(knowledge.getByLabel('API 地址', { exact: true })).toHaveValue('');
+        await expect(knowledge.getByLabel('API 密钥', { exact: true })).toHaveValue('');
+        await expect(knowledge.getByRole('combobox', { name: '提供商', exact: true })).toContainText('复用所选通道');
+
+        await knowledge.getByRole('button', { name: '测试嵌入模型', exact: true }).click();
+        await expect(knowledge.getByText('1024 维', { exact: true })).toBeVisible();
+        expect(mockApi.calls('POST', '/api/config/test-embedding').at(-1).body).toMatchObject({
+            channel_id: 'opencode-go',
+            embedding: {
+                channel_id: 'opencode-go',
+                provider: '',
+                model: 'text-embedding-v4',
+                base_url: '',
+                api_key: ''
+            },
+            openai: {
+                provider: 'openai_compatible',
+                base_url: 'https://opencode.ai/inference/go',
+                api_key: '********'
+            }
+        });
+
+        await knowledge.getByRole('button', { name: '保存并应用', exact: true }).click();
+        await expect(knowledge.getByRole('button', { name: '保存并应用', exact: true })).toBeDisabled();
+        expect(mockApi.calls('PUT', '/api/config').at(-1).body.knowledge.embedding).toMatchObject({
+            channel_id: 'opencode-go',
+            provider: '',
+            model: 'text-embedding-v4',
+            base_url: '',
+            api_key: ''
+        });
+    });
 });

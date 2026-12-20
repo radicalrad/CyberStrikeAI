@@ -2,6 +2,34 @@ package config
 
 import "strings"
 
+const (
+	legacyEmbeddingExampleBaseURL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+	legacyEmbeddingExampleAPIKey  = "sk-xxxxxxx"
+)
+
+// normalizeLegacyEmbeddingTemplate clears the old upstream template's DashScope
+// embedding placeholders when a user never replaced them. This lets upgraded
+// installations inherit the selected/default AI channel instead of calling
+// dashscope.aliyuncs.com with the fake sk-xxxxxxx key. Real DashScope keys and
+// deliberate custom endpoints are left untouched.
+func (e *EmbeddingConfig) normalizeLegacyEmbeddingTemplate() {
+	if e == nil {
+		return
+	}
+	if strings.TrimSpace(e.APIKey) != legacyEmbeddingExampleAPIKey {
+		return
+	}
+	if strings.TrimRight(strings.TrimSpace(e.BaseURL), "/") != legacyEmbeddingExampleBaseURL {
+		return
+	}
+	if provider := strings.ToLower(strings.TrimSpace(e.Provider)); provider != "" && provider != "openai" && provider != "openai_compatible" {
+		return
+	}
+	e.Provider = ""
+	e.BaseURL = ""
+	e.APIKey = ""
+}
+
 // OpenAICfgEffective merges explicit embedding overrides with the connection
 // settings of the selected AI channel (or the legacy openai config when no
 // channels are configured). Empty provider/base_url/api_key values inherit from

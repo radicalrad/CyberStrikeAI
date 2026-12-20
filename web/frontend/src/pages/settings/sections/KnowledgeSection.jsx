@@ -168,17 +168,44 @@ export default function KnowledgeSection() {
         && !selectedChannel.missing
         && (['claude', 'anthropic'].includes(inheritedChannelProvider) || /api\.deepseek\.com/i.test(inheritedChannelBaseUrl));
 
-    const update = (field, value) => {
-        if (probe.key !== 'list' || ['embedding_channel_id', 'embedding_provider', 'embedding_base_url', 'embedding_api_key'].includes(field)) {
+    const updateFields = values => {
+        if (probe.key !== 'list' || ['embedding_channel_id', 'embedding_provider', 'embedding_base_url', 'embedding_api_key'].some(field => field in values)) {
             setProbe(EMPTY_PROBE);
         }
         if (!applyPending) setSaveError(null);
         setDraft(current => {
             const next = { ...current };
-            if (value === baseline[field]) delete next[field];
-            else next[field] = value;
+            for (const [field, value] of Object.entries(values)) {
+                if (value === baseline[field]) delete next[field];
+                else next[field] = value;
+            }
             return next;
         });
+    };
+
+    const update = (field, value) => updateFields({ [field]: value });
+
+    // Choosing a configured model channel (or following the default channel)
+    // must inherit that channel's endpoint, provider and API key. Older configs
+    // may still carry stale DashScope/custom embedding overrides, so selecting
+    // a channel explicitly clears them unless the user re-enters custom values.
+    const selectEmbeddingChannel = value => updateFields({
+        embedding_channel_id: value,
+        embedding_provider: '',
+        embedding_base_url: '',
+        embedding_api_key: ''
+    });
+
+    const selectEmbeddingProvider = value => {
+        if (value === '') {
+            updateFields({
+                embedding_provider: '',
+                embedding_base_url: '',
+                embedding_api_key: ''
+            });
+            return;
+        }
+        update('embedding_provider', value);
     };
 
     const discard = () => {
@@ -357,7 +384,7 @@ export default function KnowledgeSection() {
         const usingOwnKey = Boolean(form.embedding_api_key);
         const effectiveBaseUrl = form.embedding_base_url.trim()
             || selectedChannel.openai.base_url
-            || 'https://api.openai.com/v1';
+            || '';
         try {
             const payload = await api.post('/config/list-models', {
                 provider: embeddingProvider || channelProvider,
@@ -461,7 +488,7 @@ export default function KnowledgeSection() {
                                 <Text id={channelLabelId} type="tertiary" size="small">{t('settingsBasic.embeddingReuseChannel', null, "Reuse model channel")}</Text>
                                 <Select
                                     value={selectedChannelValue}
-                                    onChange={value => update('embedding_channel_id', value)}
+                                    onChange={selectEmbeddingChannel}
                                     optionList={channelOptions}
                                     aria-labelledby={channelLabelId}
                                     disabled={locked}
@@ -481,7 +508,7 @@ export default function KnowledgeSection() {
                                 <Text id={providerLabelId} type="tertiary" size="small">{t('settingsBasic.provider', null, "Provider")}</Text>
                                 <Select
                                     value={form.embedding_provider}
-                                    onChange={value => update('embedding_provider', value)}
+                                    onChange={selectEmbeddingProvider}
                                     optionList={providerOptions}
                                     aria-labelledby={providerLabelId}
                                     disabled={locked}
