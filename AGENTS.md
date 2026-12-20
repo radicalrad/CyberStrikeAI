@@ -70,7 +70,6 @@ This file applies to the entire repository. The repository is the `radicalrad/Cy
 
 ### Git, identity, and repository hygiene
 
-- Commit as the current configured profile `radvinder <5530397+radicalrad@users.noreply.github.com>`. Never create commits attributed to `Radek Calka` or upstream authors for fork changes.
 - Never commit `.env`, `docker-data/`, local configs, secrets, API keys, or logs. Do not delete gitignored `docker-data/` or user data.
 - Pushing to the fork may require HTTP/1.1 because HTTP/2 chunked pushes have returned HTTP 400:
   `git -c http.postBuffer=524288000 -c http.version=HTTP/1.1 push --porcelain fork main`
