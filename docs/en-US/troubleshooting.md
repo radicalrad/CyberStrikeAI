@@ -1,7 +1,5 @@
 # Troubleshooting
 
-[Chinese](../zh-CN/troubleshooting.md)
-
 Debug by layer. Do not change random config before locating the failing layer.
 
 ## Diagnostic Order

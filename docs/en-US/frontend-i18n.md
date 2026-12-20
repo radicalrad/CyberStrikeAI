@@ -1,7 +1,5 @@
 # Frontend i18n
 
-[Chinese](../zh-CN/frontend-i18n.md)
-
 The web UI is a React + Semi Design single-page app. Translations come from
 `web/frontend/src/lib/i18n.jsx`, backed by the same JSON files the backend ships.
 

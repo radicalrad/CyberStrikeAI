@@ -1,7 +1,5 @@
 # Runbooks
 
-[Chinese](../zh-CN/runbooks.md)
-
 Runbooks are task-oriented procedures you can follow during real operations.
 
 ## Runbook 1: Production Instance from Zero to Ready

@@ -1,7 +1,5 @@
 ## CyberStrikeAI Burp Suite Extension
 
-English | [Chinese](README.zh-CN.md)
-
 ### Feature overview
 
 - Configure **Host, Port, Username, Password** in Burp's `CyberStrikeAI` tab

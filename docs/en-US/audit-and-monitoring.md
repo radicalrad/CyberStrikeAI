@@ -1,7 +1,5 @@
 # Audit and Monitoring
 
-[Chinese](../zh-CN/audit-and-monitoring.md)
-
 CyberStrikeAI has separate observability streams:
 
 - Audit: who performed platform management actions.

@@ -1,7 +1,5 @@
 # API Recipes
 
-[Chinese](../zh-CN/api-recipes.md)
-
 Common API workflows for scripts and plugins. Use `/api-docs` and `/api/openapi/spec` for complete schemas.
 
 ## Recipe 1: Login and Validate

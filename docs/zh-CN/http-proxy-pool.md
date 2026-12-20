@@ -1,6 +1,6 @@
 # HTTP 测试工具代理池
 
-[English](../en-US/http-proxy-pool.md) | [文档首页](README.md)
+[English](../en-US/http-proxy-pool.md) | [文档首页](../en-US/README.md)
 
 `http-framework-test` 支持用户提供的代理列表及代理供应商接口。连接失败或响应命中指定状态码时，在次数上限内切换代理；成功代理继续复用连接。默认沿用工具参数。也可在「系统设置 → 代理设置」统一管理此 HTTP 工具的出口。
 

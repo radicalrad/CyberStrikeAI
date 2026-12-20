@@ -195,11 +195,11 @@ max_iterations: 200
 ---
 ```
 
-正文是系统提示词。主代理可使用固定文件名或 `kind: orchestrator`（可选 `mode`、`subagents`、`default`），可以定义多个，详见 [Agent 与角色指南](agent-and-role-guide.md#主代理与编排配置)。
+正文是系统提示词。主代理可使用固定文件名或 `kind: orchestrator`（可选 `mode`、`subagents`、`default`），可以定义多个，详见 [Agent 与角色指南](../en-US/agent-and-role-guide.md#orchestrators-and-profiles)。
 
 ## 新增 Skill
 
-Skill 放在 `skills/<name>/SKILL.md`。用于提供专题能力、流程说明或附属资料。详见 [Skills 指南](skills-guide.md)。
+Skill 放在 `skills/<name>/SKILL.md`。用于提供专题能力、流程说明或附属资料。详见 [Skills 指南](../en-US/skills-guide.md)。
 
 ## 前端开发
 
@@ -210,7 +210,7 @@ Skill 放在 `skills/<name>/SKILL.md`。用于提供专题能力、流程说明�
 - 避免把敏感 Key 放到前端。
 - 高风险按钮要有确认和清晰状态反馈。
 
-i18n 规范见 [前端国际化方案](frontend-i18n.md)。
+i18n 规范见 [前端国际化方案](../en-US/frontend-i18n.md)。
 
 ## OpenAPI
 

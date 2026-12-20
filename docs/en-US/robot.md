@@ -1,7 +1,5 @@
 # CyberStrikeAI Robot / Chatbot Guide
 
-[Chinese](../zh-CN/robot.md)
-
 This guide covers **Personal WeChat, WeCom, DingTalk, Lark, Telegram, Slack, Discord, and QQ Bot**, including platform connectivity, RBAC identity binding, service-account allowlists, commands, verification, and troubleshooting.
 
 ---

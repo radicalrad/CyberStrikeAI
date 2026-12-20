@@ -1,7 +1,5 @@
 # Human-in-the-loop (HITL) Best Practices
 
-[Chinese](../zh-CN/hitl-best-practices.md)
-
 HITL reviews tool calls before an Agent executes them. Use it to control high-risk operations, keep an audit trail, and let an Audit Agent take over routine approvals when human reviewers cannot keep up.
 
 ## Where To Configure

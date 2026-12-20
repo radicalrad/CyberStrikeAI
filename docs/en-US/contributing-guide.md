@@ -1,7 +1,5 @@
 # Contributing Guide
 
-[Chinese](../zh-CN/contributing-guide.md)
-
 This guide defines baseline expectations when adding features, APIs, tools, frontend pages, or docs.
 
 ## Principles
@@ -92,20 +90,14 @@ Each important feature should document:
 - troubleshooting;
 - source anchors.
 
-Use matching filenames for translations of the same topic. If a translation is unavailable, label the available language in navigation instead of linking to a missing file:
-
-```text
-docs/zh-CN/
-docs/en-US/
-```
+Public documentation lives under `docs/en-US/` and uses English-only navigation and cross-document links.
 
 Update:
 
 - `docs/README.md`
-- `docs/zh-CN/README.md`
 - `docs/en-US/README.md`
 
-Before submitting documentation changes, verify local links, fenced code blocks, bilingual filename parity, locale index coverage, and the Go version documented by the root READMEs. Keep versioned examples derived from authoritative files such as `go.mod` and `config.example.yaml` whenever possible.
+Before submitting documentation changes, verify local links, fenced code blocks, index coverage, and the Go version documented by the root READMEs. Keep versioned examples derived from authoritative files such as `go.mod` and `config.example.yaml` whenever possible.
 
 ## Review Focus
 

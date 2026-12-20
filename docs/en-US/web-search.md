@@ -1,7 +1,5 @@
 # Global Web Search
 
-[Chinese](../zh-CN/web-search.md)
-
 In "System Settings → Web Search", select a search provider, enter a key, and turn on the global switch. After saving, the `web_search` tool is registered immediately without a restart. New or next-round Agent runs read the latest tool catalog; existing tool calls also check the latest master switch—once disabled, new search requests are no longer accepted, while requests already sent may still complete.
 
 Normal conversations, role Agents, the Pi main agent and subagents, batch tasks, and deep assessment candidate execution share the same service. Search is added to the role tool catalog as a global research capability and remains subject to the `agent:execute` permission as well as existing tool approval and execution monitoring controls. The search provider does not depend on the conversation model currently in use.

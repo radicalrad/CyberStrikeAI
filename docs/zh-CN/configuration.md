@@ -149,7 +149,7 @@ hitl:
 - `audit_model`：openai 后端留空复用主模型；typesafe 后端需填写 TypeSafe API Key，不继承主模型密钥。
 - `audit_agent_prompt` / `audit_agent_prompt_review_edit`：openai 后端作为聊天提示词；typesafe 后端作为 Jev 的组织策略（`operatorPolicy`）。内置默认提示词与 Jev 问题重复，不会再复制进 state。
 
-更多策略见 [人机协同最佳实践](hitl-best-practices.md)。
+更多策略见 [人机协同最佳实践](../en-US/hitl-best-practices.md)。
 
 ## 多代理
 
@@ -217,7 +217,7 @@ knowledge:
     batch_size: 10
 ```
 
-启用后会注册知识库检索工具，并开放管理接口。详细说明见 [知识库](knowledge-base.md)。
+启用后会注册知识库检索工具，并开放管理接口。详细说明见 [知识库](../en-US/knowledge-base.md)。
 
 ## 数据库
 
@@ -289,12 +289,12 @@ project:
 
 - `c2.enabled`：关闭后不启动 C2 监听器，也不注册 C2 MCP 工具。
 - WebShell 连接配置存 SQLite，没有单独的主配置开关。
-- `project` 控制跨对话事实黑板注入预算。[项目续聊与成果复用](project-resume.md) 说明脚本登记、测试结果与续接流程。
-- `project.context_checkpoints` 默认开启：已绑定项目的会话成功压缩时，将续接摘要自动保存为 `note/context-*`（tentative），按会话及主/子代理分别更新，不覆盖已确认事实。完整原始记录保存为不可变快照，后续可通过 `get_project_fact` 与 `read_file` 找回。关闭此项仅停止自动黑板记录，仍保留原始上下文快照。详见 [长上下文续接留存](blackboard-context-memory.md)。
+- `project` 控制跨对话事实黑板注入预算。[项目续聊与成果复用](../en-US/project-resume.md) 说明脚本登记、测试结果与续接流程。
+- `project.context_checkpoints` 默认开启：已绑定项目的会话成功压缩时，将续接摘要自动保存为 `note/context-*`（tentative），按会话及主/子代理分别更新，不覆盖已确认事实。完整原始记录保存为不可变快照，后续可通过 `get_project_fact` 与 `read_file` 找回。关闭此项仅停止自动黑板记录，仍保留原始上下文快照。详见 [长上下文续接留存](../en-US/blackboard-context-memory.md)。
 
 ## 机器人
 
-`robots` 支持个人微信 iLink、企业微信、钉钉、飞书、Telegram、Slack、Discord、QQ。详细配置步骤见 [机器人使用说明](robot.md)。
+`robots` 支持个人微信 iLink、企业微信、钉钉、飞书、Telegram、Slack、Discord、QQ。详细配置步骤见 [机器人使用说明](../en-US/robot.md)。
 
 ## 配置修改建议
 

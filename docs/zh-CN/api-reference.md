@@ -215,7 +215,7 @@ Content-Type: application/json
 - `updated`：命中去重键并合并更新的数量；
 - `skipped`：空记录或因资源归属不可更新而跳过的数量。
 
-字段校验失败返回 `400`，且响应 `error` 会包含出错资产的顺序。项目无权访问返回 `403`。批量导入的模板字段和 UI 操作见[资产管理指南](asset-management.md#从表格批量导入)。
+字段校验失败返回 `400`，且响应 `error` 会包含出错资产的顺序。项目无权访问返回 `403`。批量导入的模板字段和 UI 操作见[资产管理指南](../en-US/asset-management.md#import-from-a-spreadsheet)。
 
 批量编辑示例：
 

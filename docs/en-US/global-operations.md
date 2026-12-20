@@ -1,7 +1,5 @@
 # Global Research, Evidence Diagnostics, Backup & Migration, and Task Containers
 
-[Chinese](../zh-CN/global-operations.md)
-
 This document describes CyberStrikeAI's capabilities for global research, raw HTTP evidence and the repeater, model diagnostics, HITL script snapshots, instance backup and restore, and optional task containers. All capabilities build on Go + Pi 1.10.0, Semi Design, project RBAC, HITL, execution receipts, and deep assessment acceptance mechanisms.
 
 ## Features and Entry Points

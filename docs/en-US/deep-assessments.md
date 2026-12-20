@@ -1,7 +1,5 @@
 # Deep Assessment: Continuous Exploration and Graph Memory
 
-[Chinese](../zh-CN/deep-assessments.md)
-
 An objective workbench independent of **Task Management** that uses Pi to plan, execute steps, and perform acceptance. The sidebar entry sits directly below **Chat**; the main page shows only the assessment list and end-of-row actions; clicking the assessment name or **Details** opens a task workbench occupying the full main content area. The new-assessment form uses a right-side drawer. Returning to the list or switching pages does not stop background tasks.
 
 ## List Actions and Archiving

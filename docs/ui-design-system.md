@@ -1,6 +1,6 @@
 # Frontend Design System
 
-The main application frontend has been fully migrated to [Semi Design](https://semi.design/zh-CN/) (React 19 + Vite).
+The main application frontend has been fully migrated to [Semi Design](https://semi.design/) (React 19 + Vite).
 The hand-written HTML/CSS/JS component system is no longer maintained.
 
 ## Structure

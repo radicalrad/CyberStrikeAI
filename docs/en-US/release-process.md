@@ -1,7 +1,5 @@
 # Release Process
 
-[Chinese](../zh-CN/release-process.md)
-
 Use this guide for maintainers and operators preparing upgrades or releases.
 
 ## Pre-Release Checklist

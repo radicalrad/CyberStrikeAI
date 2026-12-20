@@ -1,7 +1,5 @@
 # CyberStrikeAI Workflows Guide
 
-[Chinese](../zh-CN/workflow-graph.md)
-
 This document explains how to use **Workflows**: building workflows on the canvas, configuring node types, passing data between nodes, and binding a workflow to a role for automatic execution.
 
 ---

@@ -58,7 +58,7 @@ Handler 负责参数解析、权限中间件后的业务协调和 HTTP 响应。
 - `internal/agents/`
 - `agents/`
 
-默认运行时是 Pi TypeScript SDK。`internal/agentruntime/` 管理子进程协议与构建，`internal/multiagent/pi_*.go` 负责角色、工具、审批和事件适配。单代理及 Deep、Plan-Execute、Supervisor 均使用 Pi 会话；角色仍由 Markdown 定义。旧框架内核与依赖已删除，运行时仅支持 Pi。详见 [Pi 运行时](pi-runtime.md)。
+默认运行时是 Pi TypeScript SDK。`internal/agentruntime/` 管理子进程协议与构建，`internal/multiagent/pi_*.go` 负责角色、工具、审批和事件适配。单代理及 Deep、Plan-Execute、Supervisor 均使用 Pi 会话；角色仍由 Markdown 定义。旧框架内核与依赖已删除，运行时仅支持 Pi。详见 [Pi 运行时](../en-US/pi-runtime.md)。
 
 ## MCP 与工具
 
@@ -75,7 +75,7 @@ MCP 相关：
 
 工作流引擎在 `internal/workflow/`，HTTP 入口在 `internal/handler/workflow*.go`。原生 DAG 执行器支持 start、agent、tool、condition、hitl、output、end 等节点，使用版本化 JSON 检查点保存恢复状态。
 
-详细使用见 [工作流使用说明](workflow-graph.md)。
+详细使用见 [工作流使用说明](../en-US/workflow-graph.md)。
 
 ## 知识库
 

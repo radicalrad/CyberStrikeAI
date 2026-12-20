@@ -1,7 +1,5 @@
 # Knowledge Base
 
-[Chinese](../zh-CN/knowledge-base.md)
-
 The knowledge base turns local security notes, playbooks, vulnerability guides, and organizational standards into retrievable context for Agents.
 
 ## Enable

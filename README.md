@@ -2,7 +2,6 @@
   <img src="images/logo.png" alt="CyberStrikeAI" width="144">
   <h1>CyberStrikeAI</h1>
   <p><strong>Describe goals or tasks, run tool-calling security agents, and record verifiable execution evidence.</strong></p>
-  <p><strong>English</strong> · <a href="README_CN.md">Chinese</a></p>
   <p>
     <a href="https://github.com/radicalrad/CyberStrikeAI/actions/workflows/pi-runtime.yml"><img src="https://github.com/radicalrad/CyberStrikeAI/actions/workflows/pi-runtime.yml/badge.svg?branch=main" alt="Pi runtime CI"></a>
     <a href="https://github.com/radicalrad/CyberStrikeAI/actions/workflows/deep-assessments.yml"><img src="https://github.com/radicalrad/CyberStrikeAI/actions/workflows/deep-assessments.yml/badge.svg?branch=main" alt="Deep assessments CI"></a>
