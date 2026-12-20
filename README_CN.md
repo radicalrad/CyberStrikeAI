@@ -23,6 +23,7 @@ CyberStrikeAI 是基于 **Go + Pi** 构建的开源网络安全智能体工作�
 
 - **Pi 1.10.0 原生智能体运行时**：全面采用原生 Pi 会话持久化、自动上下文压缩（Compaction）、执行中实时「中断并继续（Steering）」以及推理强度（Reasoning Effort）档位调节，已彻底移除早期 Eino 引擎依赖。
 - **目标驱动的「深度测评」持久工作台**：围绕测评目标与验收条件长周期推进，内置项目级共享**攻击面图**、支持冷热分支归档的**探索图谱**、优先级**意图队列**，以及强制绑定真实工具回执的**事实记录与验收证据矩阵**。
+- **可选紫队插件：控制效能与 ATT&CK 遥测关联**：将入站 SIEM/EDR/WAF Webhook 告警与深度测评探索图边、MITRE ATT&CK 技术、告警触发状态、防护处置及停留时间差关联。参见[用户指南](docs/zh-CN/purple-team-control-efficacy-guide.md)与[实操演练](docs/zh-CN/purple-team-control-efficacy-walkthrough.md)。
 - **React 19 + Semi Design 统一工作台**：采用现代化单页架构，支持抽屉式详情查阅、按项目分组管理对话、紧凑模型与角色切换，以及按域名、主机、任务多维聚合的漏洞管理与**一键复测**。
 - **多网关兼容与上下文自适应**：支持渠道自定义鉴权请求头（适配各类第三方聚合网关，限制同源重定向防泄露）、运行时上下文窗口自动探测、本地推理服务（oMLX / Ollama 等）`local_auto` 画像、DeepSeek 经济上下文画像及独立 HITL 审计模型配置。
 - **独立出站代理池与自托管运维**：提供与模型 API 流量隔离的 [HTTP 测试代理池与故障切换](docs/zh-CN/http-proxy-pool.md)；内置保留自签证书与登录态的 Web 端**一键自更新**，以及可预览的运行空间**存储清理**。
@@ -149,6 +150,7 @@ cd web/frontend && npm ci && npm run build
 | --- | --- | --- |
 | Pi 智能体编排 | 单智能体、Deep、Plan-Execute、Supervisor 多模式执行、中途引导与推理档位控制 | [智能体与角色](docs/zh-CN/agent-and-role-guide.md) |
 | 深度测评 | 目标驱动规划、共享攻击面图、探索图冷热记忆、意图队列与验收证据矩阵 | [深度测评](docs/zh-CN/deep-assessments.md) |
+| 紫队控制效能 | 可选 SIEM/EDR/WAF Webhook 关联、ATT&CK 技术标注、告警触发状态、停留时间差、探索图叠加层与报告章节 | [用户指南](docs/zh-CN/purple-team-control-efficacy-guide.md) · [实操演练](docs/zh-CN/purple-team-control-efficacy-walkthrough.md) |
 | 批量任务队列 | 清单并发执行、Cron 定时调度、暂停/继续与子任务会话追溯 | [批量任务管理](docs/zh-CN/task-management.md) |
 | 工具、Skills 与代理池 | YAML 工具配方、外部 MCP 接入、按需技能加载与独立 HTTP 出站代理池 | [工具](tools/README.md) · [Skills](skills/README.md) · [代理池](docs/zh-CN/http-proxy-pool.md) |
 | 可视化工作流 | 编排智能体、工具、条件分支与人工审批节点 | [工作流](docs/zh-CN/workflow-graph.md) |
@@ -205,6 +207,7 @@ update:
 | --- | --- |
 | 部署服务与配置模型 | [部署指南](docs/zh-CN/deployment.md) · [配置参考](docs/zh-CN/configuration.md) · [配置画像](docs/zh-CN/configuration-profiles.md) · [故障排查](docs/zh-CN/troubleshooting.md) |
 | 运行深度测评与批量任务 | [深度测评](docs/zh-CN/deep-assessments.md) · [批量任务管理](docs/zh-CN/task-management.md) |
+| 测评控制效能（紫队） | [紫队用户指南](docs/zh-CN/purple-team-control-efficacy-guide.md) · [实操演练](docs/zh-CN/purple-team-control-efficacy-walkthrough.md) · [规格说明](docs/zh-CN/purple-team-control-efficacy.md) |
 | 定制智能体、工具与代理 | [Pi 运行时](docs/zh-CN/pi-runtime.md) · [智能体与角色](docs/zh-CN/agent-and-role-guide.md) · [工具配方](tools/README.md) · [HTTP 代理池](docs/zh-CN/http-proxy-pool.md) |
 | 对接外部系统与自动化 | [API 参考](docs/zh-CN/api-reference.md) · [API 示例](docs/zh-CN/api-recipes.md) · [MCP 联邦](docs/zh-CN/mcp-federation.md) |
 | 团队运维与安全加固 | [安全加固](docs/zh-CN/security-hardening.md) · [工具执行治理](docs/zh-CN/tool-execution-governance.md) · [运维手册](docs/zh-CN/runbooks.md) |

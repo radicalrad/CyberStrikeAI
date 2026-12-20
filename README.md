@@ -28,6 +28,7 @@ CyberStrikeAI is an open-source cybersecurity agent workbench built with **Go + 
 
 - **Native Pi 1.10.0 agent runtime**: Powered by native Pi session persistence, automatic context compaction, live mid-run steering (**Interrupt & continue**), and configurable reasoning-effort controls, with legacy Eino engine dependencies completely removed.
 - **Goal-driven Deep Assessments workbench**: Long-running autonomous assessments backed by a shared project **Attack-Surface Graph**, hot/cold archived **Exploration Graph**, prioritized **Intent Queue**, and receipt-backed **Facts & Acceptance Evidence Matrix**.
+- **Optional purple-team plugin — control efficacy & ATT&CK correlation**: Correlate inbound SIEM/EDR/WAF webhook alerts with Deep Assessment exploration edges, MITRE ATT&CK techniques, alert firing status, prevention disposition, and dwell-time deltas. See the [user guide](docs/en-US/purple-team-control-efficacy-guide.md) and [hands-on walkthrough](docs/en-US/purple-team-control-efficacy-walkthrough.md).
 - **React 19 + Semi Design workbench**: Modern single-page interface featuring unified detail drawers, project-grouped conversations, compact model/role pickers, domain/host/task vulnerability views, and **one-click vulnerability retesting**.
 - **Multi-gateway compatibility & adaptive context**: Supports custom per-channel auth headers (same-origin guarded for third-party gateways), automatic runtime context-window probing, `local_auto` profiles for local inference servers (oMLX, Ollama, etc.), DeepSeek economy profiles, and dedicated HITL review model testing.
 - **Isolated HTTP proxy pool & self-hosted operations**: Provides an [HTTP testing proxy pool with failover](docs/en-US/http-proxy-pool.md) isolated from model API traffic, supervisor-free **One-Click Update** preserving self-signed TLS certs and active sessions, plus previewable **Storage Cleanup**.
@@ -154,6 +155,7 @@ CyberStrikeAI provides three complementary ways to run security work over a shar
 | --- | --- | --- |
 | Pi agent orchestration | Single-agent, Deep, Plan-Execute, and Supervisor modes with live steering and reasoning controls | [Agents and roles](docs/en-US/agent-and-role-guide.md) |
 | Deep assessments | Goal-driven planning, shared attack-surface graph, hot/cold exploration graph, intent queues, and acceptance matrix | [Deep assessments](docs/en-US/deep-assessments.md) |
+| Purple-team control efficacy | Optional SIEM/EDR/WAF webhook correlation, ATT&CK technique tagging, alert firing status, dwell-time deltas, graph overlay, and report section | [User guide](docs/en-US/purple-team-control-efficacy-guide.md) · [Walkthrough](docs/en-US/purple-team-control-efficacy-walkthrough.md) |
 | Batch task queues | Concurrent task lists, Cron schedules, pause/resume, and subtask conversation logs | [Task management](docs/en-US/task-management.md) |
 | Tools, skills, and proxy pool | YAML tool recipes, MCP connections, on-demand skills, and isolated HTTP egress proxy pool | [Tools](tools/README_EN.md) · [Skills](skills/README.md) · [Proxy pool](docs/en-US/http-proxy-pool.md) |
 | Visual workflows | Compose agent, tool, conditional, and human-approval nodes | [Workflows](docs/en-US/workflow-graph.md) |
@@ -210,6 +212,7 @@ Continuous integration covers Go backend tests, Pi runtime protocol checks, fron
 | --- | --- |
 | Deploy and configure models | [Deployment](docs/en-US/deployment.md) · [Configuration](docs/en-US/configuration.md) · [Config profiles](docs/en-US/configuration-profiles.md) · [Web search](docs/en-US/web-search.md) · [Troubleshooting](docs/en-US/troubleshooting.md) |
 | Run assessments and batch queues | [Deep assessments](docs/en-US/deep-assessments.md) · [Task management](docs/en-US/task-management.md) |
+| Measure control efficacy (purple team) | [Purple-team user guide](docs/en-US/purple-team-control-efficacy-guide.md) · [Walkthrough](docs/en-US/purple-team-control-efficacy-walkthrough.md) · [Specification](docs/en-US/purple-team-control-efficacy.md) |
 | Customize agents, tools, and proxies | [Pi runtime](docs/en-US/pi-runtime.md) · [Agents and roles](docs/en-US/agent-and-role-guide.md) · [Tool recipes](tools/README_EN.md) · [HTTP proxy pool](docs/en-US/http-proxy-pool.md) |
 | Integrate external systems | [API reference](docs/en-US/api-reference.md) · [API examples](docs/en-US/api-recipes.md) · [MCP federation](docs/en-US/mcp-federation.md) |
 | Operate a team service | [Global operations](docs/en-US/global-operations.md) · [Security hardening](docs/en-US/security-hardening.md) · [Tool governance](docs/en-US/tool-execution-governance.md) · [Runbooks](docs/en-US/runbooks.md) |

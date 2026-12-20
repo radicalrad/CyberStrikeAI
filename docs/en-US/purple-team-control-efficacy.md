@@ -2,6 +2,8 @@
 
 This document specifies the optional Deep Assessment extension that correlates SIEM, EDR, and WAF alert webhooks with exploration-graph edges, MITRE ATT&CK techniques, and dwell-time deltas.
 
+For task-oriented instructions, see the [User Guide](purple-team-control-efficacy-guide.md) and the [hands-on walkthrough](purple-team-control-efficacy-walkthrough.md).
+
 ## Goals
 
 - Tag exploration-graph edges with offline-validated MITRE ATT&CK techniques derived from receipt evidence and validated taxonomy IDs.

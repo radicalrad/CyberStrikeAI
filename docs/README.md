@@ -46,6 +46,7 @@ CyberStrikeAI documentation is organized by user journey. Start with deployment,
 - [Vision Analysis](zh-CN/VISION.md)
 - [WebShell Management](zh-CN/webshell.md)
 - [C2 Guide](zh-CN/c2.md)
+- [Purple-Team Control Efficacy Guide](zh-CN/purple-team-control-efficacy-guide.md) · [Walkthrough](zh-CN/purple-team-control-efficacy-walkthrough.md) · [Specification](zh-CN/purple-team-control-efficacy.md)
 
 ### Development and release
 
@@ -99,6 +100,7 @@ CyberStrikeAI documentation is organized by user journey. Start with deployment,
 - [ASM Platform Capability Baseline](en-US/asm-platform-capability-baseline.md)
 - [Word Reports](en-US/word-reports.md)
 - [Asynchronous Conversation API](en-US/async-conversation-api.md)
+- [Purple-Team Control Efficacy Guide](en-US/purple-team-control-efficacy-guide.md) · [Walkthrough](en-US/purple-team-control-efficacy-walkthrough.md) · [Specification](en-US/purple-team-control-efficacy.md)
 
 ### Development and release
 

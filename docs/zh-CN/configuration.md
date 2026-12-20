@@ -317,9 +317,9 @@ purple_team:
 - `clock_skew_seconds`：告警时间与执行时间之间允许的时钟偏差。
 - `max_events_per_assessment`：单次测评保存的事件上限，超出后新事件返回 HTTP 429。
 - `webhook_max_body_bytes`：入站 Webhook 请求体上限（1 KiB–2 MiB）。
-- `webhook_rate_limit_per_minute`：每个 IP 每分钟的 Webhook 请求上限。
+- `webhook_rate_limit_per_minute`：每个来源的 Webhook 请求上限，并配合按 IP 的请求限速。
 
-单个测评的来源管理、覆盖范围声明和通用 Webhook 信封格式见 [紫队控制有效性与 ATT&CK 遥测关联](purple-team-control-efficacy.md)。
+单个测评的来源管理、覆盖范围声明和通用 Webhook 信封格式见 [紫队控制有效性与 ATT&CK 遥测关联](purple-team-control-efficacy.md)，操作步骤见[用户指南](purple-team-control-efficacy-guide.md)与[实操演练](purple-team-control-efficacy-walkthrough.md)。
 
 ## 配置修改建议
 

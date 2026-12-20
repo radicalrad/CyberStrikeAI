@@ -214,7 +214,7 @@ Every record being removed must share a domain, IP address, or Host with the pri
 
 ## Deep Assessment Control Efficacy and ATT&CK Telemetry
 
-Optional purple-team telemetry correlation is disabled by default and configured in the top-level `purple_team` section. See [Purple-Team Control Efficacy and ATT&CK Telemetry Correlation](purple-team-control-efficacy.md) for the full specification, data model, status semantics, security model, and configuration fields.
+Optional purple-team telemetry correlation is disabled by default and configured in the top-level `purple_team` section. See [Purple-Team Control Efficacy and ATT&CK Telemetry Correlation](purple-team-control-efficacy.md) for the full specification, the [User Guide](purple-team-control-efficacy-guide.md) for setup and operation, and the [Walkthrough](purple-team-control-efficacy-walkthrough.md) for a hands-on example.
 
 Authenticated management endpoints use existing `assessments:read` / `assessments:write` RBAC and assessment resource scope:
 

@@ -147,9 +147,9 @@ purple_team:
 - `clock_skew_seconds`: allowed clock skew between alert event time and execution timestamps.
 - `max_events_per_assessment`: stored event cap per assessment; excess new events are rejected with HTTP 429.
 - `webhook_max_body_bytes`: inbound webhook body limit (1 KiB–2 MiB).
-- `webhook_rate_limit_per_minute`: per-IP webhook request limit.
+- `webhook_rate_limit_per_minute`: webhook request limit per source, combined with IP-based request rate limiting.
 
-Per-assessment sources, coverage declarations, and the generic webhook envelope are documented in [Purple-team control efficacy and ATT&CK telemetry correlation](purple-team-control-efficacy.md).
+Per-assessment sources, coverage declarations, and the generic webhook envelope are documented in [Purple-team control efficacy and ATT&CK telemetry correlation](purple-team-control-efficacy.md), with a [user guide](purple-team-control-efficacy-guide.md) and a [hands-on walkthrough](purple-team-control-efficacy-walkthrough.md).
 
 ## Fallback Relationships
 
