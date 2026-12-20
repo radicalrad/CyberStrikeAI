@@ -50,6 +50,34 @@ jobs:
       - name: Run full Go test suite
         run: go test ./...
 
+  semgrep:
+    name: Semgrep CE
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Semgrep CE scan
+        run: |
+          docker run --rm \
+            -v "$PWD:/src" \
+            -w /src \
+            semgrep/semgrep:1.190.0 \
+            semgrep scan \
+              --config p/security-audit \
+              --config p/secrets \
+              --metrics=off \
+              --exclude node_modules \
+              --exclude docker-data \
+              --exclude web/static/app \
+              --sarif --output /src/semgrep.sarif
+      - name: Upload Semgrep SARIF report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semgrep-sarif
+          path: semgrep.sarif
+          if-no-files-found: ignore
+
   dependency-security:
     name: Go vulnerability audit
     runs-on: ubuntu-latest

@@ -212,7 +212,12 @@ func TestProjectDeletionRollbackAndRetry(t *testing.T) {
 	defer reopened.Close()
 	reopened.retryProjectDeletions()
 	if _, err := os.Stat(dir); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("retry did not remove directory: %v", err)
+		var pending int
+		_ = reopened.QueryRow("SELECT count(*) FROM project_deletion_cleanup").Scan(&pending)
+		var manifest string
+		_ = reopened.QueryRow("SELECT manifest FROM project_deletion_cleanup WHERE project_id=?", p.ID).Scan(&manifest)
+		retryErr := reopened.FinishProjectDeletion(p.ID)
+		t.Fatalf("retry did not remove directory: %v (pending=%d retryErr=%v manifest=%s)", err, pending, retryErr, manifest)
 	}
 	var pending int
 	if err := reopened.QueryRow("SELECT count(*) FROM project_deletion_cleanup").Scan(&pending); err != nil || pending != 0 {
