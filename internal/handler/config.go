@@ -1979,7 +1979,7 @@ func (h *ConfigHandler) ListModels(c *gin.Context) {
 	if provider == "" {
 		provider = "openai"
 	}
-	if strings.EqualFold(provider, "claude") {
+	if llm.IsClaudeProvider(provider) {
 		c.JSON(http.StatusOK, gin.H{
 			"success":   false,
 			"supported": false,

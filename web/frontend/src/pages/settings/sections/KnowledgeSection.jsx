@@ -143,10 +143,7 @@ export default function KnowledgeSection() {
             label: `${selectedChannelValue} (${t('settingsBasic.embeddingChannelMissingTag', null, "Channel missing")})`
         });
     }
-    const customEndpointOverride = Boolean(
-        String(form.embedding_base_url || '').trim() || String(form.embedding_api_key || '').trim()
-    );
-    const embeddingProvider = form.embedding_provider.trim() || (customEndpointOverride ? 'openai' : '');
+    const embeddingProvider = form.embedding_provider.trim();
     const channelProvider = String(selectedChannel.openai.provider || '').trim() || 'openai_compatible';
     const providerOptions = [
         {

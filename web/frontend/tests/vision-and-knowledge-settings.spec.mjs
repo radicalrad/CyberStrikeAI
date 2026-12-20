@@ -508,4 +508,59 @@ test.describe('vision and knowledge frontend configuration', () => {
             api_key: ''
         });
     });
+
+    test('provider-only OpenCode Go embedding keeps inherited provider when entering a separate API key', async ({ page, mockApi }) => {
+        const state = {
+            ai: {
+                default_channel: 'oc-go',
+                channels: {
+                    'oc-go': {
+                        name: 'OpenCode Go',
+                        provider: 'opencode-go',
+                        base_url: '',
+                        model: 'qwen3.7-plus',
+                        api_key: '********'
+                    }
+                }
+            },
+            vision: { enabled: false, model: '' },
+            knowledge: {
+                enabled: true,
+                base_path: 'knowledge_base',
+                embedding: { channel_id: 'oc-go', provider: '', model: 'text-embedding-test', base_url: '', api_key: '' },
+                retrieval: { top_k: 5, similarity_threshold: 0.4, multi_query: { max_queries: 4 }, rerank: {}, post_retrieve: {} },
+                indexing: { chunk_size: 512, chunk_overlap: 50 }
+            },
+            tools: []
+        };
+
+        mockApi.respond('GET', '/api/config', () => ({ json: state }));
+        mockApi.respond('POST', '/api/config/test-embedding', { json: {
+            success: true,
+            model: 'text-embedding-test',
+            dimensions: 1024,
+            latency_ms: 55
+        } });
+
+        const main = await visit(page, 'settings?section=knowledge');
+        const knowledge = main.locator('.settings-knowledge-panel');
+        await knowledge.getByLabel('API 密钥', { exact: true }).fill('sk-embed-separate');
+        await knowledge.getByRole('button', { name: '测试嵌入模型', exact: true }).click();
+        await expect(knowledge.getByText('1024 维', { exact: true })).toBeVisible();
+        expect(mockApi.calls('POST', '/api/config/test-embedding').at(-1).body).toMatchObject({
+            channel_id: 'oc-go',
+            embedding: {
+                channel_id: 'oc-go',
+                provider: '',
+                model: 'text-embedding-test',
+                base_url: '',
+                api_key: 'sk-embed-separate'
+            },
+            openai: {
+                provider: 'opencode-go',
+                base_url: '',
+                api_key: '********'
+            }
+        });
+    });
 });

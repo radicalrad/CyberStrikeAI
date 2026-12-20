@@ -174,13 +174,17 @@ func (h *ConfigHandler) resolveProbeSecret(key, channelID, baseURL, scope string
 			return "", fmt.Errorf("No saved API Key")
 		}
 		savedURL := strings.TrimSpace(h.config.Knowledge.Embedding.BaseURL)
+		savedProvider := "openai"
 		if savedURL == "" {
 			if eff, ok := h.config.EmbeddingOpenAIConfig(); ok {
 				savedURL = strings.TrimSpace(eff.BaseURL)
+				savedProvider = eff.Provider
 			}
+		} else if eff, ok := h.config.EmbeddingOpenAIConfig(); ok && strings.TrimSpace(eff.Provider) != "" {
+			savedProvider = eff.Provider
 		}
 		if strings.TrimSpace(baseURL) != "" && savedURL != "" &&
-			probeHeaderURL("openai", baseURL) != probeHeaderURL("openai", savedURL) {
+			probeHeaderURL(savedProvider, baseURL) != probeHeaderURL(savedProvider, savedURL) {
 			return "", fmt.Errorf("Embedding endpoint changed; re-enter the API key")
 		}
 		return scoped, nil

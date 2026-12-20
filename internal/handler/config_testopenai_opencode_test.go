@@ -63,6 +63,42 @@ func TestTestOpenAIForwardsOpenCodeSessionHeader(t *testing.T) {
 	}
 }
 
+func TestProbeBaseURLPreservesPiNativeProviderDefaults(t *testing.T) {
+	for _, provider := range []string{"gemini", "google", "vertex", "bedrock", "mistral", "openrouter", "azure-responses", "claude", "anthropic"} {
+		if got := probePiBaseURL(provider, ""); got != "" {
+			t.Fatalf("probePiBaseURL(%q, empty) = %q, want empty for Pi default resolution", provider, got)
+		}
+	}
+	if got := probePiBaseURL("opencode-go", ""); got != "https://opencode.ai/inference/go/openai/v1" {
+		t.Fatalf("probePiBaseURL(opencode-go, empty) = %q", got)
+	}
+	if got := probePiBaseURL("openai_compatible", "https://opencode.ai/inference/go"); got != "https://opencode.ai/inference/go/openai/v1" {
+		t.Fatalf("probePiBaseURL(OpenCode root) = %q", got)
+	}
+	if got := probePiBaseURL("gemini", "https://generativelanguage.googleapis.com/v1beta/"); got != "https://generativelanguage.googleapis.com/v1beta" {
+		t.Fatalf("probePiBaseURL(gemini explicit) = %q", got)
+	}
+}
+
+func TestProbeHeaderIdentityNormalizesAliasesAndOpenCodeRoots(t *testing.T) {
+	if probeHeaderProvider("openai_compatible") != probeHeaderProvider("openai") {
+		t.Fatal("openai_compatible alias mismatch")
+	}
+	if probeHeaderProvider("anthropic") != probeHeaderProvider("claude") {
+		t.Fatal("anthropic alias mismatch")
+	}
+	if probeHeaderURL("anthropic", "") != "https://api.anthropic.com" {
+		t.Fatalf("anthropic default URL = %q", probeHeaderURL("anthropic", ""))
+	}
+	if probeHeaderURL("opencode-go", "") != probeHeaderURL("opencode-go", "https://opencode.ai/inference/go/openai/v1") {
+		t.Fatalf("OpenCode Go default/canonical URL mismatch: %q vs %q",
+			probeHeaderURL("opencode-go", ""), probeHeaderURL("opencode-go", "https://opencode.ai/inference/go/openai/v1"))
+	}
+	if probeHeaderURL("openai_compatible", "") != "https://api.openai.com/v1" {
+		t.Fatalf("default OpenAI URL = %q", probeHeaderURL("openai_compatible", ""))
+	}
+}
+
 func TestListModelsForwardsOpenCodeSessionHeader(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	var gotSession string

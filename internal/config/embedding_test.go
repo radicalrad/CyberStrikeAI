@@ -126,6 +126,28 @@ func TestConfig_EmbeddingChannelReuseAndDefault(t *testing.T) {
 	}
 }
 
+func TestEmbeddingConfig_ProviderOverrideDoesNotReuseIncompatibleBaseURL(t *testing.T) {
+	claude := OpenAIConfig{Provider: "claude", BaseURL: "https://api.anthropic.com", APIKey: "sk-claude", Model: "claude-model"}
+	byProvider := EmbeddingConfig{Provider: "opencode-go", Model: "embed-test", APIKey: "sk-embed"}.OpenAICfgEffective(claude)
+	if byProvider.BaseURL != "" || byProvider.OpenAIBaseURL() != OpenCodeGoOpenAIBaseURL {
+		t.Fatalf("Claude base URL leaked into OpenCode embedding: %+v base=%q", byProvider, byProvider.OpenAIBaseURL())
+	}
+	customKey := EmbeddingConfig{Provider: "openai", Model: "embed-test", APIKey: "sk-embed"}.OpenAICfgEffective(claude)
+	if customKey.BaseURL != "" || customKey.OpenAIBaseURL() != "" {
+		t.Fatalf("Claude base URL leaked into OpenAI-compatible embedding: %+v base=%q", customKey, customKey.OpenAIBaseURL())
+	}
+
+	gateway := OpenAIConfig{Provider: "openai_compatible", BaseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1", APIKey: "sk-gw", Model: "chat"}
+	opencode := EmbeddingConfig{Provider: "opencode-go", Model: "embed-test"}.OpenAICfgEffective(gateway)
+	if opencode.BaseURL != "" || opencode.OpenAIBaseURL() != OpenCodeGoOpenAIBaseURL || opencode.APIKey != "sk-gw" {
+		t.Fatalf("provider override inherited incompatible gateway URL: %+v base=%q", opencode, opencode.OpenAIBaseURL())
+	}
+	sameProvider := EmbeddingConfig{Provider: "openai", Model: "embed-test"}.OpenAICfgEffective(gateway)
+	if sameProvider.BaseURL != gateway.BaseURL {
+		t.Fatalf("OpenAI-compatible channel custom URL was dropped: %+v", sameProvider)
+	}
+}
+
 func TestConfig_EmbeddingLegacyTemplatePlaceholdersAreCleared(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.yaml")
@@ -167,13 +189,48 @@ func TestConfig_EmbeddingLegacyTemplatePlaceholdersAreCleared(t *testing.T) {
 		t.Fatalf("expected OpenCode Go channel inheritance, got %+v base=%q", eff, eff.OpenAIBaseURL())
 	}
 
-	// A real DashScope key must not be discarded.
+	// Real DashScope keys and custom endpoints must not be discarded.
 	emb.Provider = "openai"
 	emb.BaseURL = legacyEmbeddingExampleBaseURL
 	emb.APIKey = "sk-real-dashscope-key"
 	emb.normalizeLegacyEmbeddingTemplate()
 	if emb.APIKey != "sk-real-dashscope-key" || emb.BaseURL != legacyEmbeddingExampleBaseURL {
 		t.Fatalf("real custom endpoint was unexpectedly cleared: %+v", emb)
+	}
+
+	// A stale legacy provider override with an explicit OpenCode channel and
+	// blank URL/key must not hide the provider-only OpenCode default endpoint.
+	cfg2 := &Config{
+		AI: AIConfig{
+			DefaultChannel: "opencode-go",
+			Channels: map[string]AIChannelConfig{
+				"opencode-go": {
+					Provider: "opencode-go",
+					APIKey:   "oc_sk_real",
+					Model:    "fixture-model",
+				},
+			},
+		},
+		Knowledge: KnowledgeConfig{
+			Embedding: EmbeddingConfig{
+				ChannelID: "opencode-go",
+				Provider:  "openai",
+				Model:     "text-embedding-test",
+			},
+		},
+	}
+	cfg2.normalizeEmbeddingForSelectedChannel()
+	if cfg2.Knowledge.Embedding.Provider != "" {
+		t.Fatalf("stale provider override not cleared: %+v", cfg2.Knowledge.Embedding)
+	}
+	eff2, ok := cfg2.EmbeddingOpenAIConfig()
+	if !ok || eff2.Provider != "opencode-go" || eff2.APIKey != "oc_sk_real" || eff2.OpenAIBaseURL() != OpenCodeGoOpenAIBaseURL {
+		t.Fatalf("expected provider-only OpenCode Go endpoint, got %+v base=%q", eff2, eff2.OpenAIBaseURL())
+	}
+	// Even without config Load normalization, the effective config keeps OpenCode.
+	rawEff := EmbeddingConfig{Provider: "openai", Model: "text-embedding-test"}.OpenAICfgEffective(cfg2.AI.Channels["opencode-go"].ToOpenAIConfig())
+	if rawEff.Provider != "opencode-go" || rawEff.OpenAIBaseURL() != OpenCodeGoOpenAIBaseURL {
+		t.Fatalf("effective config lost OpenCode Go provider: %+v base=%q", rawEff, rawEff.OpenAIBaseURL())
 	}
 }
 

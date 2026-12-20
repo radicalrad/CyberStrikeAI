@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -13,6 +14,25 @@ import (
 	"go.uber.org/zap"
 	"golang.org/x/time/rate"
 )
+
+func sameEmbeddingOrigin(a, b *url.URL) bool {
+	if a == nil || b == nil {
+		return false
+	}
+	port := func(u *url.URL) string {
+		if p := u.Port(); p != "" {
+			return p
+		}
+		if strings.EqualFold(u.Scheme, "https") {
+			return "443"
+		}
+		if strings.EqualFold(u.Scheme, "http") {
+			return "80"
+		}
+		return ""
+	}
+	return strings.EqualFold(a.Scheme, b.Scheme) && strings.EqualFold(a.Hostname(), b.Hostname()) && port(a) == port(b)
+}
 
 // Embedder uses native OpenAI-compatible HTTP with rate limits and bounded retries.
 type Embedder struct {
@@ -87,17 +107,14 @@ func NewEmbedder(ctx context.Context, cfg *config.KnowledgeConfig, openAIConfig 
 		timeout = time.Duration(cfg.Indexing.RequestTimeoutSeconds) * time.Second
 	}
 	httpClient := &http.Client{Timeout: timeout}
-	if len(endpoint.Headers) > 0 {
-		httpClient.CheckRedirect = func(req *http.Request, via []*http.Request) error {
-			if len(via) >= 10 {
-				return fmt.Errorf("too many redirects for embedding endpoint")
-			}
-			first := via[0].URL
-			if req.URL.Scheme != first.Scheme || !strings.EqualFold(req.URL.Host, first.Host) {
-				return fmt.Errorf("cross-origin redirect blocked for embedding endpoint with custom headers")
-			}
-			return nil
+	httpClient.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if len(via) >= 10 {
+			return fmt.Errorf("too many redirects for embedding endpoint")
 		}
+		if len(via) == 0 || !sameEmbeddingOrigin(req.URL, via[0].URL) {
+			return fmt.Errorf("cross-origin redirect blocked for embedding endpoint")
+		}
+		return nil
 	}
 
 	inner := &httpTextEmbedder{

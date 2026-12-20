@@ -118,9 +118,7 @@ export default function VisionPanel({ config, canWrite, reloadConfig, focused })
     }
 
     const effectiveProvider = form.provider || normalizeProvider(selectedChannel.openai.provider) || 'openai_compatible';
-    const effectiveBaseUrl = form.base_url.trim() || selectedChannel.openai.base_url || (
-        effectiveProvider === 'claude' ? 'https://api.anthropic.com' : 'https://api.openai.com/v1'
-    );
+    const effectiveBaseUrl = form.base_url.trim() || selectedChannel.openai.base_url || '';
 
     const providerOptions = [
         {

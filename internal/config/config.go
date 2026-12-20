@@ -1719,6 +1719,7 @@ func Load(path string) (*Config, error) {
 	cfg.NormalizeAIProviderProfiles()
 	cfg.ApplyDefaultAIChannel()
 	cfg.Knowledge.Embedding.normalizeLegacyEmbeddingTemplate()
+	cfg.normalizeEmbeddingForSelectedChannel()
 	if err := validateOpenAIOutputLimits(cfg.OpenAI); err != nil {
 		return nil, err
 	}

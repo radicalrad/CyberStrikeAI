@@ -77,21 +77,17 @@ func (h *ConfigHandler) resolveProbeHeaders(req TestOpenAIRequest) (map[string]s
 	return config.ExpandHeaderMap(out), nil
 }
 func probeHeaderProvider(provider string) string {
-	provider = strings.ToLower(strings.TrimSpace(provider))
-	if provider == "" {
+	switch p := strings.ToLower(strings.TrimSpace(provider)); p {
+	case "", "openai", "openai_compatible":
 		return "openai"
+	case "claude", "anthropic":
+		return "claude"
+	default:
+		return p
 	}
-	return provider
 }
 func probeHeaderURL(provider, raw string) string {
-	raw = strings.TrimRight(strings.TrimSpace(raw), "/")
-	if raw == "" {
-		if probeHeaderProvider(provider) == "claude" {
-			return "https://api.anthropic.com"
-		}
-		return "https://api.openai.com/v1"
-	}
-	return raw
+	return probeBaseURL(provider, raw)
 }
 
 // probeBaseURL resolves provider defaults (including OpenCode Go) and maps
@@ -114,6 +110,18 @@ func probeBaseURL(provider, raw string) string {
 	}
 	if raw == "" {
 		return "https://api.openai.com/v1"
+	}
+	return raw
+}
+
+// probePiBaseURL keeps an empty Base URL for non-OpenCode Pi-native providers
+// so the Pi runtime can apply protocol-specific defaults (Gemini, Vertex,
+// Bedrock, Mistral, OpenRouter, Claude, etc.). OpenCode hosts/providers are
+// still normalized to their canonical protocol paths.
+func probePiBaseURL(provider, raw string) string {
+	raw = strings.TrimRight(strings.TrimSpace(raw), "/")
+	if (config.OpenAIConfig{Provider: provider, BaseURL: raw}).IsOpenCodeEndpoint() {
+		return probeBaseURL(provider, raw)
 	}
 	return raw
 }
