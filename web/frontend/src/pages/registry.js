@@ -13,6 +13,7 @@ export const PAGES = {
     'info-collect': lazy(() => import('./info-collect')),
     'asm-scan': lazy(() => import('./asm-scan')),
     vulnerabilities: lazy(() => import('./vulnerabilities')),
+    'cve-validation': lazy(() => import('./cve-validation')),
     tasks: lazy(() => import('./tasks')),
     workflows: lazy(() => import('./workflows')),
     webshell: lazy(() => import('./webshell')),

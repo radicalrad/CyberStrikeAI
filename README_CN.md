@@ -140,6 +140,7 @@ cd web/frontend && npm ci && npm run build
 - **对话（Chat）**：面向交互式研判与即时操作，支持单智能体、Deep、Plan-Execute、Supervisor 模式，支持按项目分组管理会话，并可在执行中通过「中断并继续」实时补充人工指令。
 - **深度测评（Deep Assessments）**：面向目标驱动的持续安全测评。围绕测评目标与验收条件，基于 Pi 原生会话维护攻击面图、探索图、优先级意图队列与原始执行回执，支持长周期暂停、恢复、任务内追问与验收证据核对。详见[深度测评说明](docs/en-US/deep-assessments.md)。
 - **可选紫队插件：控制效能与 ATT&CK 遥测关联**：将入站 SIEM/EDR/WAF Webhook 告警与深度测评探索图边、MITRE ATT&CK 技术、告警触发状态、防护处置及停留时间差关联。参见[用户指南](docs/en-US/purple-team-control-efficacy-guide.md)与[实操演练](docs/en-US/purple-team-control-efficacy-walkthrough.md)。
+- **可选 CVE 驱动验证**：接入 CVE.org、NVD 与 cve.circl.lu 权威情报，与已授权资产清单匹配，并执行需审批、可归因的 GET/HEAD 探测，衡量 SIEM/EDR/WAF 防护是阻断、发现还是遗漏。参见[用户指南](docs/en-US/cve-validation-guide.md)与[规格说明](docs/en-US/cve-validation.md)。
 - **任务管理（Batch Tasks）**：面向清单驱动的批量队列执行。在 **任务管理 → 新建任务** 中每行填写一项任务，配置项目、角色、代理模式、工具审批、并发数与可选 Cron 定时规则，在队列详情中查看子任务结果与执行会话，并按状态暂停、继续或编辑子任务。详见[批量任务管理](docs/en-US/task-management.md)。
 
 <a id="capabilities"></a>
@@ -151,6 +152,7 @@ cd web/frontend && npm ci && npm run build
 | Pi 智能体编排 | 单智能体、Deep、Plan-Execute、Supervisor 多模式执行、中途引导与推理档位控制 | [智能体与角色](docs/en-US/agent-and-role-guide.md) |
 | 深度测评 | 目标驱动规划、共享攻击面图、探索图冷热记忆、意图队列与验收证据矩阵 | [深度测评](docs/en-US/deep-assessments.md) |
 | 紫队控制效能 | 可选 SIEM/EDR/WAF Webhook 关联、ATT&CK 技术标注、告警触发状态、停留时间差、探索图叠加层与报告章节 | [用户指南](docs/en-US/purple-team-control-efficacy-guide.md) · [实操演练](docs/en-US/purple-team-control-efficacy-walkthrough.md) |
+| CVE 驱动验证 | 可选权威 CVE 情报接入、已授权资产匹配、需审批的可归因探测、防护遥测关联、控制缺口、复测与报告 | [规格说明](docs/en-US/cve-validation.md) · [用户指南](docs/en-US/cve-validation-guide.md) |
 | 批量任务队列 | 清单并发执行、Cron 定时调度、暂停/继续与子任务会话追溯 | [批量任务管理](docs/en-US/task-management.md) |
 | 工具、Skills 与代理池 | YAML 工具配方、外部 MCP 接入、按需技能加载与独立 HTTP 出站代理池 | [工具](tools/README.md) · [Skills](skills/README.md) · [代理池](docs/en-US/http-proxy-pool.md) |
 | 可视化工作流 | 编排智能体、工具、条件分支与人工审批节点 | [工作流](docs/en-US/workflow-graph.md) |
@@ -208,6 +210,7 @@ update:
 | 部署服务与配置模型 | [部署指南](docs/en-US/deployment.md) · [配置参考](docs/en-US/configuration.md) · [配置画像](docs/en-US/configuration-profiles.md) · [故障排查](docs/en-US/troubleshooting.md) |
 | 运行深度测评与批量任务 | [深度测评](docs/en-US/deep-assessments.md) · [批量任务管理](docs/en-US/task-management.md) |
 | 测评控制效能（紫队） | [紫队用户指南](docs/en-US/purple-team-control-efficacy-guide.md) · [实操演练](docs/en-US/purple-team-control-efficacy-walkthrough.md) · [规格说明](docs/en-US/purple-team-control-efficacy.md) |
+| 验证 CVE 暴露面与控制缺口 | [CVE 驱动验证用户指南](docs/en-US/cve-validation-guide.md) · [规格说明](docs/en-US/cve-validation.md) |
 | 定制智能体、工具与代理 | [Pi 运行时](docs/en-US/pi-runtime.md) · [智能体与角色](docs/en-US/agent-and-role-guide.md) · [工具配方](tools/README.md) · [HTTP 代理池](docs/en-US/http-proxy-pool.md) |
 | 对接外部系统与自动化 | [API 参考](docs/en-US/api-reference.md) · [API 示例](docs/en-US/api-recipes.md) · [MCP 联邦](docs/en-US/mcp-federation.md) |
 | 团队运维与安全加固 | [安全加固](docs/en-US/security-hardening.md) · [工具执行治理](docs/en-US/tool-execution-governance.md) · [运维手册](docs/en-US/runbooks.md) |

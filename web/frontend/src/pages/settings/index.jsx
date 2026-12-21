@@ -13,6 +13,7 @@ import ModelsSection from './sections/ModelsSection';
 import OperationsSection from './sections/OperationsSection';
 import BackupSection from './sections/BackupSection';
 import WebSearchSection from './sections/WebSearchSection';
+import CVEValidationSection from './sections/CVEValidationSection';
 import KnowledgeSection from './sections/KnowledgeSection';
 import TokenUsageSection from './sections/TokenUsageSection';
 import StorageSection from './sections/StorageSection';
@@ -21,7 +22,7 @@ import AuditSection from './sections/AuditSection';
 import AppearanceSection from './sections/AppearanceSection';
 import './page.css';
 
-const SECTION_KEYS = ['basic', 'models', 'web-search', 'operations', 'backup', 'knowledge', 'token-usage', 'storage', 'update', 'audit', 'alerts', 'appearance'];
+const SECTION_KEYS = ['basic', 'models', 'web-search', 'cve-validation', 'operations', 'backup', 'knowledge', 'token-usage', 'storage', 'update', 'audit', 'alerts', 'appearance'];
 
 export default function SettingsPage() {
     const t = useT();
@@ -64,6 +65,9 @@ export default function SettingsPage() {
                 </Tabs.TabPane>
                 <Tabs.TabPane itemKey="web-search" tab={t('settings.nav.webSearch', null, "Web search")}>
                     <WebSearchSection />
+                </Tabs.TabPane>
+                <Tabs.TabPane itemKey="cve-validation" tab={t('cve.settings.title', null, "CVE validation")}>
+                    <CVEValidationSection />
                 </Tabs.TabPane>
                 <Tabs.TabPane itemKey="operations" tab={t('settings.nav.operations', null, "Global Capabilities")}><OperationsSection /></Tabs.TabPane>
                 <Tabs.TabPane itemKey="backup" tab={t('settings.nav.backup', null, "Backup & Migration")}><BackupSection /></Tabs.TabPane>

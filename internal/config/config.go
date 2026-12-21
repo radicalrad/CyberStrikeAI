@@ -21,43 +21,44 @@ import (
 )
 
 type Config struct {
-	Operations   OperationsConfig      `yaml:"operations,omitempty" json:"operations"`
-	PurpleTeam   PurpleTeamConfig      `yaml:"purple_team,omitempty" json:"purple_team"`
-	WebSearch    WebSearchConfig       `yaml:"web_search,omitempty" json:"-"`
-	Plugins      PluginsConfig         `yaml:"plugins,omitempty" json:"-"`
-	Proxy        ProxyConfig           `yaml:"proxy,omitempty" json:"proxy"`
-	Version      string                `yaml:"version,omitempty" json:"version,omitempty"` // Version number displayed in the frontend, e.g. v1.3.3
-	Server       ServerConfig          `yaml:"server"`
-	Log          LogConfig             `yaml:"log"`
-	MCP          MCPConfig             `yaml:"mcp"`
-	AI           AIConfig              `yaml:"ai,omitempty" json:"ai,omitempty"`
-	OpenAI       OpenAIConfig          `yaml:"openai,omitempty" json:"openai,omitempty"`
-	FOFA         FofaConfig            `yaml:"fofa,omitempty" json:"fofa,omitempty"`
-	ZoomEye      SpaceSearchConfig     `yaml:"zoomeye,omitempty" json:"zoomeye,omitempty"`
-	Quake        SpaceSearchConfig     `yaml:"quake,omitempty" json:"quake,omitempty"`
-	Shodan       SpaceSearchConfig     `yaml:"shodan,omitempty" json:"shodan,omitempty"`
-	Agent        AgentConfig           `yaml:"agent"`
-	AgentRuntime AgentRuntimeConfig    `yaml:"agent_runtime,omitempty" json:"agent_runtime,omitempty"`
-	Hitl         HitlConfig            `yaml:"hitl,omitempty" json:"hitl,omitempty"`
-	ToolGuard    *toolguard.Config     `yaml:"tool_guard,omitempty" json:"tool_guard,omitempty"`
-	Security     SecurityConfig        `yaml:"security"`
-	Database     DatabaseConfig        `yaml:"database"`
-	Auth         AuthConfig            `yaml:"auth"`
-	Audit        AuditConfig           `yaml:"audit,omitempty" json:"audit,omitempty"`
-	Monitor      MonitorConfig         `yaml:"monitor,omitempty" json:"monitor,omitempty"`
-	Storage      StorageConfig         `yaml:"storage,omitempty" json:"storage,omitempty"`
-	ExternalMCP  ExternalMCPConfig     `yaml:"external_mcp,omitempty"`
-	Knowledge    KnowledgeConfig       `yaml:"knowledge,omitempty"`
-	C2           C2Config              `yaml:"c2,omitempty" json:"c2,omitempty"`                 // Built-in C2 master switch; enabled by default when unset
-	Robots       RobotsConfig          `yaml:"robots,omitempty" json:"robots,omitempty"`         // Robot configuration for WeCom/DingTalk/Lark/etc.
-	RolesDir     string                `yaml:"roles_dir,omitempty" json:"roles_dir,omitempty"`   // Role config file directory (new approach)
-	Roles        map[string]RoleConfig `yaml:"roles,omitempty" json:"roles,omitempty"`           // Backwards compatibility: supports defining roles in the main config file
-	SkillsDir    string                `yaml:"skills_dir,omitempty" json:"skills_dir,omitempty"` // Skills config file directory
-	AgentsDir    string                `yaml:"agents_dir,omitempty" json:"agents_dir,omitempty"` // Multi-agent sub-agent Markdown definition directory (*.md, YAML front matter)
-	MultiAgent   MultiAgentConfig      `yaml:"multi_agent,omitempty" json:"multi_agent,omitempty"`
-	Project      ProjectConfig         `yaml:"project,omitempty" json:"project,omitempty"`
-	Vision       VisionConfig          `yaml:"vision,omitempty" json:"vision,omitempty"`
-	Update       UpdateConfig          `yaml:"update,omitempty" json:"update,omitempty"`
+	Operations    OperationsConfig      `yaml:"operations,omitempty" json:"operations"`
+	PurpleTeam    PurpleTeamConfig      `yaml:"purple_team,omitempty" json:"purple_team"`
+	CVEValidation CVEValidationConfig   `yaml:"cve_validation,omitempty" json:"cve_validation"`
+	WebSearch     WebSearchConfig       `yaml:"web_search,omitempty" json:"-"`
+	Plugins       PluginsConfig         `yaml:"plugins,omitempty" json:"-"`
+	Proxy         ProxyConfig           `yaml:"proxy,omitempty" json:"proxy"`
+	Version       string                `yaml:"version,omitempty" json:"version,omitempty"` // Version number displayed in the frontend, e.g. v1.3.3
+	Server        ServerConfig          `yaml:"server"`
+	Log           LogConfig             `yaml:"log"`
+	MCP           MCPConfig             `yaml:"mcp"`
+	AI            AIConfig              `yaml:"ai,omitempty" json:"ai,omitempty"`
+	OpenAI        OpenAIConfig          `yaml:"openai,omitempty" json:"openai,omitempty"`
+	FOFA          FofaConfig            `yaml:"fofa,omitempty" json:"fofa,omitempty"`
+	ZoomEye       SpaceSearchConfig     `yaml:"zoomeye,omitempty" json:"zoomeye,omitempty"`
+	Quake         SpaceSearchConfig     `yaml:"quake,omitempty" json:"quake,omitempty"`
+	Shodan        SpaceSearchConfig     `yaml:"shodan,omitempty" json:"shodan,omitempty"`
+	Agent         AgentConfig           `yaml:"agent"`
+	AgentRuntime  AgentRuntimeConfig    `yaml:"agent_runtime,omitempty" json:"agent_runtime,omitempty"`
+	Hitl          HitlConfig            `yaml:"hitl,omitempty" json:"hitl,omitempty"`
+	ToolGuard     *toolguard.Config     `yaml:"tool_guard,omitempty" json:"tool_guard,omitempty"`
+	Security      SecurityConfig        `yaml:"security"`
+	Database      DatabaseConfig        `yaml:"database"`
+	Auth          AuthConfig            `yaml:"auth"`
+	Audit         AuditConfig           `yaml:"audit,omitempty" json:"audit,omitempty"`
+	Monitor       MonitorConfig         `yaml:"monitor,omitempty" json:"monitor,omitempty"`
+	Storage       StorageConfig         `yaml:"storage,omitempty" json:"storage,omitempty"`
+	ExternalMCP   ExternalMCPConfig     `yaml:"external_mcp,omitempty"`
+	Knowledge     KnowledgeConfig       `yaml:"knowledge,omitempty"`
+	C2            C2Config              `yaml:"c2,omitempty" json:"c2,omitempty"`                 // Built-in C2 master switch; enabled by default when unset
+	Robots        RobotsConfig          `yaml:"robots,omitempty" json:"robots,omitempty"`         // Robot configuration for WeCom/DingTalk/Lark/etc.
+	RolesDir      string                `yaml:"roles_dir,omitempty" json:"roles_dir,omitempty"`   // Role config file directory (new approach)
+	Roles         map[string]RoleConfig `yaml:"roles,omitempty" json:"roles,omitempty"`           // Backwards compatibility: supports defining roles in the main config file
+	SkillsDir     string                `yaml:"skills_dir,omitempty" json:"skills_dir,omitempty"` // Skills config file directory
+	AgentsDir     string                `yaml:"agents_dir,omitempty" json:"agents_dir,omitempty"` // Multi-agent sub-agent Markdown definition directory (*.md, YAML front matter)
+	MultiAgent    MultiAgentConfig      `yaml:"multi_agent,omitempty" json:"multi_agent,omitempty"`
+	Project       ProjectConfig         `yaml:"project,omitempty" json:"project,omitempty"`
+	Vision        VisionConfig          `yaml:"vision,omitempty" json:"vision,omitempty"`
+	Update        UpdateConfig          `yaml:"update,omitempty" json:"update,omitempty"`
 }
 
 // UpdateConfig holds the optional one-click update source: repository URL, update channel, target branch, and update proxy.
@@ -1697,6 +1698,10 @@ func Load(path string) (*Config, error) {
 	if err := cfg.PurpleTeam.Validate(); err != nil {
 		return nil, err
 	}
+	cfg.CVEValidation = normalizeCVEValidationFromYAML(data, cfg.CVEValidation)
+	if err := cfg.CVEValidation.Validate(); err != nil {
+		return nil, err
+	}
 	if err := cfg.Proxy.Validate(); err != nil {
 		return nil, err
 	}
@@ -2510,7 +2515,8 @@ func Default() *Config {
 			Tools:    []ToolConfig{}, // Tool configuration should be loaded from config.yaml or the tools/ directory
 			ToolsDir: "tools",        // Default tools directory
 		},
-		PurpleTeam: PurpleTeamConfig{}.Normalize(),
+		PurpleTeam:    PurpleTeamConfig{}.Normalize(),
+		CVEValidation: CVEValidationConfig{ProcessingDelaySeconds: 300}.Normalize(),
 		Database: DatabaseConfig{
 			Path:            "data/conversations.db",
 			KnowledgeDBPath: "data/knowledge.db", // Default knowledge base database path

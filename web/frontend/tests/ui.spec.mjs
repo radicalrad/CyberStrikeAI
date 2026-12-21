@@ -23,6 +23,7 @@ const PAGE_READS = {
     'info-collect': [], // No search is triggered just by opening the page.
     'asm-scan': ['/api/asm/resources', '/api/asm/tasks'],
     vulnerabilities: ['/api/vulnerabilities', '/api/vulnerabilities/filter-options'],
+    'cve-validation': ['/api/cve-validation/overview'],
     tasks: ['/api/batch-tasks'],
     workflows: ['/api/workflows', '/api/workflows/runs/pending'],
     webshell: ['/api/webshell/connections'],

@@ -237,6 +237,24 @@ Inbound webhook summary:
 - Request bodies are bounded by `purple_team.webhook_max_body_bytes`; raw payloads are not retained, only normalized fields, redacted messages, a SHA-256 digest, and byte count.
 - The normalized envelope accepts `external_id`, `status`, `disposition`, `severity`, `rule`, `techniques`, `observables`, `message`, and `fired_at`. See the linked specification for the full envelope example and auto-linking rules.
 
+## CVE-Driven Validation
+
+Optional CVE intelligence ingestion, authorized asset matching, bounded validation probes, and SIEM/EDR/WAF correlation are disabled by default and configured in the top-level `cve_validation` section. See [CVE-Driven Validation](cve-validation.md) for the specification and the [User Guide](cve-validation-guide.md) for setup and operation.
+
+- `GET /api/cve-validation/overview`: policy, counts, priority tiers, validation statuses, verdicts, average latency, control gaps, detection sources, coverage rate, and last sync.
+- `POST /api/cve-validation/sync`: ingest intelligence and match assets; optional `cve_ids` and `limit`.
+- `GET /api/cve-validation/intel` and `GET /api/cve-validation/intel/:cveId`: list intelligence or fetch one record with its asset matches; `POST /api/cve-validation/intel/:cveId/rematch` re-runs matching.
+- `GET/POST /api/cve-validation/validations`: list or create manual validation requests; `GET /api/cve-validation/validations/:id` returns the request with probe actions, correlations, and gaps.
+- `POST /api/cve-validation/validations/:id/approve`, `/reject`, `/cancel`, `/retest`: operator decisions and retest queueing.
+- `GET/POST /api/cve-validation/sources`, `PUT/DELETE /api/cve-validation/sources/:id`, `POST /api/cve-validation/sources/:id/rotate`, and `POST /api/cve-validation/sources/:id/test`: detection source lifecycle. Create and rotate return one-time credentials; test validates a sample locally.
+- `GET /api/cve-validation/events`: ingested detection events, filtered by `source_id` and `status`.
+- `GET /api/cve-validation/gaps`, `PUT /api/cve-validation/gaps/:id`, and `POST /api/cve-validation/gaps/:id/retest`: control gaps and retests.
+- `GET /api/cve-validation/report` and `GET /api/cve-validation/report.md`: structured JSON and Markdown reports.
+- `GET/PUT /api/config/cve-validation`: read or update the `cve_validation` configuration section.
+- `POST /api/webhooks/cve-validation/:sourceId`: detection webhook that uses a source bearer token and optional HMAC-SHA256 signature instead of a user session.
+
+Operator routes require `cve:read` for GET/HEAD requests and `cve:write` for other methods; settings require `config:read` / `config:write`.
+
 ## Stability Tiers
 
 | API type | Stability | Recommendation |
@@ -264,6 +282,7 @@ Inbound webhook summary:
 - C2: `/api/c2`
 - WebShell: `/api/webshell`
 - Deep Assessment telemetry: `/api/deep-assessments/:id/telemetry/*` and `/api/webhooks/deep-assessments/:sourceId`
+- CVE-driven validation: `/api/cve-validation/*` and `/api/webhooks/cve-validation/:sourceId`
 
 ## Curl Example
 

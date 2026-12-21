@@ -675,6 +675,36 @@ web_search:
   deepseek_api_key: "" # DeepSeek standalone Search API key; does not reuse the conversation model key
   keenable_api_key: "" # Optional; when empty and provider=keenable, uses the key-free public endpoint (rate-limited by IP)
 
+# Optional automated CVE-driven validation. Disabled by default.
+# Ingestion polls canonical CVE.org, NVD, and cve.circl.lu feeds, then optionally enriches with CISA KEV and FIRST EPSS.
+# Matched assets are held for human approval unless auto queueing is explicitly enabled for the selected tier.
+cve_validation:
+  enabled: false
+  ingestion_enabled: false # Enable scheduled vulnerability intelligence sync when the feature is enabled
+  sync_interval_minutes: 60 # Scheduled sync interval (5-1440)
+  initial_lookback_hours: 72 # First-sync lookback window for NVD updates (1-720)
+  max_items_per_sync: 25 # Maximum CVEs processed per sync run (1-500)
+  request_timeout_seconds: 15 # Outbound intelligence/enrichment request timeout (5-120)
+  nvd_base_url: https://services.nvd.nist.gov/rest/json/cves/2.0
+  cveorg_base_url: https://cveawg.mitre.org/api/cve
+  circl_base_url: https://cve.circl.lu
+  kev_feed_url: https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json
+  epss_base_url: https://api.first.org/data/v1/epss
+  nvd_api_key: "" # Optional NVD API key; NVD_API_KEY environment variable also works
+  auto_queue_enabled: false # When false, every matched validation waits for explicit human approval
+  auto_queue_max_tier: 1 # 1=critical, 2=high, 3=medium, 4=low; only tiers up to this value auto-queue
+  processing_delay_seconds: 300 # Wait after validation actions finish before out-of-band alert correlation (0-86400)
+  allowed_window_start_hour_utc: 0 # Validation execution window start (0-23 UTC)
+  allowed_window_end_hour_utc: 24 # Validation execution window end (1-24 UTC)
+  attribution_header: X-CSAI-Validation # Header added to every validation request
+  attribution_prefix: CyberStrikeAI-Validation # Prefix for the recognizable validation marker
+  max_actions_per_run: 4 # Maximum safe GET/HEAD probes per validation (1-20)
+  max_targets_per_cve: 10 # Maximum matched assets queued per CVE (1-100)
+  max_response_body_bytes: 65536 # Captured validation response body cap (1 KiB-2 MiB)
+  webhook_max_body_bytes: 262144 # Inbound defensive alert webhook body cap (1 KiB-2 MiB)
+  webhook_rate_limit_per_minute: 120 # Per-source defensive alert webhook limit per minute
+  retention_days: 180 # Validation intelligence/action retention in days (1-3650)
+
 # Optional purple-team control efficacy and ATT&CK telemetry correlation for deep assessments.
 # Disabled by default. When enabled, per-assessment SIEM/EDR/WAF webhook sources can be created.
 purple_team:

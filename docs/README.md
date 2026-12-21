@@ -43,6 +43,7 @@ CyberStrikeAI documentation is organized by user journey. Start with deployment,
 - [Word Reports](en-US/word-reports.md)
 - [Asynchronous Conversation API](en-US/async-conversation-api.md)
 - [Purple-Team Control Efficacy Guide](en-US/purple-team-control-efficacy-guide.md) · [Walkthrough](en-US/purple-team-control-efficacy-walkthrough.md) · [Specification](en-US/purple-team-control-efficacy.md)
+- [CVE-Driven Validation Guide](en-US/cve-validation-guide.md) · [Specification](en-US/cve-validation.md)
 
 ## Development and release
 

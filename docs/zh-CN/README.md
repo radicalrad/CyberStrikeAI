@@ -26,6 +26,7 @@
 - [WebShell](../en-US/webshell.md) · [C2](../en-US/c2.md) · [MCP 联邦](../en-US/mcp-federation.md)
 - [ASM 平台能力与适配基线](../en-US/asm-platform-capability-baseline.md) · [漏洞报告下载](../en-US/word-reports.md)
 - [紫队控制效能与 ATT&CK 遥测](../en-US/purple-team-control-efficacy.md) · [用户指南](../en-US/purple-team-control-efficacy-guide.md) · [实操演练](../en-US/purple-team-control-efficacy-walkthrough.md)
+- [CVE 驱动验证](../en-US/cve-validation.md) · [用户指南](../en-US/cve-validation-guide.md)
 
 ## 运维与参考
 

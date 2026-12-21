@@ -34,6 +34,8 @@ var PermissionCatalog = map[string]string{
 	"project:read":         "View projects and project facts",
 	"project:write":        "Create and update projects and facts",
 	"project:delete":       "Permanently delete projects and their associated data",
+	"cve:read":             "View CVE intelligence, validation runs, control gaps, and defensive sources",
+	"cve:write":            "Manage CVE intelligence sync, validation approvals, retests, and defensive sources",
 	"vulnerability:read":   "View vulnerabilities",
 	"vulnerability:write":  "Create and update vulnerabilities",
 	"vulnerability:delete": "Delete vulnerabilities",

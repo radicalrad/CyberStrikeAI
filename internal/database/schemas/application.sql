@@ -1580,3 +1580,210 @@ CREATE TABLE IF NOT EXISTS asm_screenshots (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uq_asm_screenshots_source ON asm_screenshots(task_id, source_url);
 CREATE INDEX IF NOT EXISTS idx_asm_screenshots_task ON asm_screenshots(task_id);
+
+-- Automated CVE-driven validation capability. Tables are additive; existing
+-- installations reconcile missing tables and indexes automatically at startup.
+CREATE TABLE IF NOT EXISTS cve_intel (
+    cve_id TEXT PRIMARY KEY,
+    title TEXT NOT NULL DEFAULT '',
+    description TEXT NOT NULL DEFAULT '',
+    severity TEXT NOT NULL DEFAULT 'unknown',
+    cvss_score REAL NOT NULL DEFAULT 0,
+    cvss_vector TEXT NOT NULL DEFAULT '',
+    cvss_version TEXT NOT NULL DEFAULT '',
+    exploitation_status TEXT NOT NULL DEFAULT 'unproven',
+    kev INTEGER NOT NULL DEFAULT 0,
+    kev_due_date TEXT NOT NULL DEFAULT '',
+    epss_score REAL NOT NULL DEFAULT 0,
+    epss_percentile REAL NOT NULL DEFAULT 0,
+    cwe_ids_json TEXT NOT NULL DEFAULT '[]',
+    affected_products_json TEXT NOT NULL DEFAULT '[]',
+    references_json TEXT NOT NULL DEFAULT '[]',
+    sources_json TEXT NOT NULL DEFAULT '[]',
+    published_at DATETIME,
+    modified_at DATETIME,
+    last_synced_at DATETIME NOT NULL,
+    match_status TEXT NOT NULL DEFAULT 'unmatched',
+    match_count INTEGER NOT NULL DEFAULT 0,
+    priority_score INTEGER NOT NULL DEFAULT 0,
+    priority_tier TEXT NOT NULL DEFAULT 'low',
+    created_at DATETIME NOT NULL,
+    updated_at DATETIME NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_cve_intel_priority ON cve_intel(priority_tier,priority_score DESC,cve_id);
+CREATE INDEX IF NOT EXISTS idx_cve_intel_match ON cve_intel(match_status,updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS cve_asset_matches (
+    cve_id TEXT NOT NULL,
+    asset_id TEXT NOT NULL,
+    project_id TEXT NOT NULL DEFAULT '',
+    confidence REAL NOT NULL DEFAULT 0,
+    match_evidence_json TEXT NOT NULL DEFAULT '{}',
+    created_at DATETIME NOT NULL,
+    updated_at DATETIME NOT NULL,
+    PRIMARY KEY (cve_id, asset_id)
+);
+CREATE INDEX IF NOT EXISTS idx_cve_asset_matches_asset ON cve_asset_matches(asset_id,cve_id);
+CREATE INDEX IF NOT EXISTS idx_cve_asset_matches_project ON cve_asset_matches(project_id,cve_id);
+
+CREATE TABLE IF NOT EXISTS cve_validation_requests (
+    id TEXT PRIMARY KEY,
+    cve_id TEXT NOT NULL,
+    asset_id TEXT NOT NULL,
+    project_id TEXT NOT NULL DEFAULT '',
+    owner_user_id TEXT NOT NULL DEFAULT '',
+    mode TEXT NOT NULL DEFAULT 'baseline',
+    status TEXT NOT NULL DEFAULT 'awaiting_approval',
+    request_source TEXT NOT NULL DEFAULT 'auto',
+    risk_tier TEXT NOT NULL DEFAULT 'medium',
+    priority_score INTEGER NOT NULL DEFAULT 0,
+    attribution_marker TEXT NOT NULL DEFAULT '',
+    target_url TEXT NOT NULL DEFAULT '',
+    allowed_host TEXT NOT NULL DEFAULT '',
+    allowed_port INTEGER NOT NULL DEFAULT 0,
+    allowed_scheme TEXT NOT NULL DEFAULT '',
+    allowed_methods_json TEXT NOT NULL DEFAULT '["GET"]',
+    plan_json TEXT NOT NULL DEFAULT '[]',
+    safety_json TEXT NOT NULL DEFAULT '{}',
+    window_start_hour_utc INTEGER NOT NULL DEFAULT 0,
+    window_end_hour_utc INTEGER NOT NULL DEFAULT 24,
+    baseline_isolated INTEGER NOT NULL DEFAULT 1,
+    approved_by TEXT NOT NULL DEFAULT '',
+    approved_at DATETIME,
+    rejected_by TEXT NOT NULL DEFAULT '',
+    rejected_at DATETIME,
+    rejection_reason TEXT NOT NULL DEFAULT '',
+    started_at DATETIME,
+    finished_at DATETIME,
+    measurement_due_at DATETIME,
+    measured_at DATETIME,
+    verdict TEXT NOT NULL DEFAULT '',
+    disposition TEXT NOT NULL DEFAULT '',
+    detection_latency_ms INTEGER,
+    decision_summary TEXT NOT NULL DEFAULT '',
+    retest_of TEXT NOT NULL DEFAULT '',
+    last_error TEXT NOT NULL DEFAULT '',
+    created_at DATETIME NOT NULL,
+    updated_at DATETIME NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_cve_validation_requests_status ON cve_validation_requests(status,updated_at);
+CREATE INDEX IF NOT EXISTS idx_cve_validation_requests_cve ON cve_validation_requests(cve_id,asset_id);
+CREATE INDEX IF NOT EXISTS idx_cve_validation_requests_due ON cve_validation_requests(status,measurement_due_at);
+
+CREATE TABLE IF NOT EXISTS cve_validation_actions (
+    id TEXT PRIMARY KEY,
+    validation_id TEXT NOT NULL,
+    sequence INTEGER NOT NULL,
+    action_type TEXT NOT NULL DEFAULT 'http_probe',
+    name TEXT NOT NULL DEFAULT '',
+    target_url TEXT NOT NULL,
+    method TEXT NOT NULL,
+    request_headers_json TEXT NOT NULL DEFAULT '{}',
+    attribution_marker TEXT NOT NULL DEFAULT '',
+    started_at DATETIME NOT NULL,
+    finished_at DATETIME,
+    result_status TEXT NOT NULL DEFAULT '',
+    http_status INTEGER NOT NULL DEFAULT 0,
+    response_excerpt TEXT NOT NULL DEFAULT '',
+    response_sha256 TEXT NOT NULL DEFAULT '',
+    response_bytes INTEGER NOT NULL DEFAULT 0,
+    evidence_json TEXT NOT NULL DEFAULT '{}',
+    previous_hash TEXT NOT NULL DEFAULT '',
+    record_hash TEXT NOT NULL DEFAULT '',
+    UNIQUE(validation_id, sequence)
+);
+CREATE INDEX IF NOT EXISTS idx_cve_validation_actions_validation ON cve_validation_actions(validation_id,sequence);
+
+CREATE TABLE IF NOT EXISTS cve_detection_sources (
+    id TEXT PRIMARY KEY,
+    kind TEXT NOT NULL CHECK(kind IN ('siem','edr','waf')),
+    adapter TEXT NOT NULL DEFAULT 'generic',
+    name TEXT NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    coverage_json TEXT NOT NULL DEFAULT '{"mode":"assets","asset_ids":[],"project_ids":[]}',
+    mapping_json TEXT NOT NULL DEFAULT '{}',
+    token_hash TEXT NOT NULL,
+    secret_ciphertext TEXT NOT NULL DEFAULT '',
+    created_by TEXT NOT NULL DEFAULT '',
+    created_at DATETIME NOT NULL,
+    updated_at DATETIME NOT NULL,
+    last_event_at DATETIME,
+    last_error TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_cve_detection_sources_enabled ON cve_detection_sources(enabled,kind);
+
+CREATE TABLE IF NOT EXISTS cve_detection_events (
+    id TEXT PRIMARY KEY,
+    source_id TEXT NOT NULL,
+    external_id TEXT NOT NULL DEFAULT '',
+    dedupe_key TEXT NOT NULL,
+    status TEXT NOT NULL CHECK(status IN ('fired','resolved','suppressed')),
+    disposition TEXT NOT NULL DEFAULT 'unknown' CHECK(disposition IN ('blocked','detected','allowed','unknown')),
+    severity TEXT NOT NULL DEFAULT '',
+    rule_id TEXT NOT NULL DEFAULT '',
+    rule_name TEXT NOT NULL DEFAULT '',
+    observables_json TEXT NOT NULL DEFAULT '{}',
+    message TEXT NOT NULL DEFAULT '',
+    fired_at DATETIME NOT NULL,
+    received_at DATETIME NOT NULL,
+    raw_sha256 TEXT NOT NULL DEFAULT '',
+    raw_bytes INTEGER NOT NULL DEFAULT 0,
+    UNIQUE(source_id, dedupe_key)
+);
+CREATE INDEX IF NOT EXISTS idx_cve_detection_events_time ON cve_detection_events(fired_at,source_id);
+CREATE INDEX IF NOT EXISTS idx_cve_detection_events_source ON cve_detection_events(source_id,fired_at);
+
+CREATE TABLE IF NOT EXISTS cve_validation_correlations (
+    id TEXT PRIMARY KEY,
+    validation_id TEXT NOT NULL,
+    event_id TEXT NOT NULL,
+    source_id TEXT NOT NULL,
+    link_method TEXT NOT NULL DEFAULT 'auto',
+    reason TEXT NOT NULL DEFAULT '',
+    matched_at DATETIME NOT NULL,
+    UNIQUE(validation_id, event_id)
+);
+CREATE INDEX IF NOT EXISTS idx_cve_validation_correlations_validation ON cve_validation_correlations(validation_id);
+
+CREATE TABLE IF NOT EXISTS cve_validation_gaps (
+    id TEXT PRIMARY KEY,
+    validation_id TEXT NOT NULL,
+    cve_id TEXT NOT NULL,
+    asset_id TEXT NOT NULL,
+    project_id TEXT NOT NULL DEFAULT '',
+    kind TEXT NOT NULL,
+    title TEXT NOT NULL,
+    detail TEXT NOT NULL DEFAULT '',
+    recommendation TEXT NOT NULL DEFAULT '',
+    severity TEXT NOT NULL DEFAULT 'medium',
+    status TEXT NOT NULL DEFAULT 'open',
+    retest_validation_id TEXT NOT NULL DEFAULT '',
+    resolution_note TEXT NOT NULL DEFAULT '',
+    created_by TEXT NOT NULL DEFAULT 'system',
+    created_at DATETIME NOT NULL,
+    updated_at DATETIME NOT NULL,
+    UNIQUE(validation_id, kind)
+);
+CREATE INDEX IF NOT EXISTS idx_cve_validation_gaps_status ON cve_validation_gaps(status,updated_at);
+
+CREATE TABLE IF NOT EXISTS cve_validation_sync_runs (
+    id TEXT PRIMARY KEY,
+    started_at DATETIME NOT NULL,
+    finished_at DATETIME,
+    status TEXT NOT NULL DEFAULT 'running',
+    triggered_by TEXT NOT NULL DEFAULT 'manual',
+    fetched INTEGER NOT NULL DEFAULT 0,
+    upserted INTEGER NOT NULL DEFAULT 0,
+    matched INTEGER NOT NULL DEFAULT 0,
+    queued INTEGER NOT NULL DEFAULT 0,
+    awaiting_approval INTEGER NOT NULL DEFAULT 0,
+    source_counts_json TEXT NOT NULL DEFAULT '{}',
+    errors_json TEXT NOT NULL DEFAULT '[]'
+);
+CREATE INDEX IF NOT EXISTS idx_cve_validation_sync_runs_started ON cve_validation_sync_runs(started_at DESC);
+
+CREATE TABLE IF NOT EXISTS cve_validation_state (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL DEFAULT '',
+    updated_at DATETIME NOT NULL
+);

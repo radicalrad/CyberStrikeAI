@@ -2,7 +2,7 @@
  * Navigation config: id is the route segment (#/<id>), kept in sync with backend pages and permission keys.
  */
 import {
-    IconApps, IconArticle, IconBolt, IconBook, IconBranch, IconBriefcase, IconCheckList,
+    IconAlertCircle, IconApps, IconArticle, IconBolt, IconBook, IconBranch, IconBriefcase, IconCheckList,
     IconComment, IconFlag, IconFolder, IconHome, IconLock, IconPuzzle,
     IconServer, IconSetting, IconShield, IconTerminal, IconUser, IconUserGroup
 } from '@douyinfe/semi-icons';
@@ -31,6 +31,7 @@ export const NAV_TREE = [
         ]
     },
     { id: 'vulnerabilities', i18n: 'nav.vulnerabilities', fallback: "Vulnerabilities", icon: IconShield },
+    { id: 'cve-validation', i18n: 'nav.cveValidation', fallback: "CVE Validation", icon: IconAlertCircle, permission: 'cve:read' },
     { id: 'tasks', i18n: 'nav.tasks', fallback: "Tasks", icon: IconCheckList },
     { id: 'workflows', i18n: 'nav.workflows', fallback: "Workflows", icon: IconBranch },
     { id: 'webshell', i18n: 'nav.webshell', fallback: "WebShell Management", icon: IconTerminal },
@@ -88,7 +89,7 @@ export const NAV_TREE = [
 
 export const NAV_SECTIONS = [
     { id: 'workspace', i18n: 'navGroups.workbench', fallback: "Workspace", pages: ['dashboard', 'chat', 'deep-assessments', 'security'] },
-    { id: 'operations', i18n: 'navGroups.operations', fallback: "Security Operations", pages: ['projects', 'assets', 'vulnerabilities', 'tasks', 'workflows', 'webshell', 'c2', 'chat-files'] },
+    { id: 'operations', i18n: 'navGroups.operations', fallback: "Security Operations", pages: ['projects', 'assets', 'vulnerabilities', 'cve-validation', 'tasks', 'workflows', 'webshell', 'c2', 'chat-files'] },
     { id: 'capabilities', i18n: 'navGroups.capabilities', fallback: "Capabilities", pages: ['plugin-hub', 'mcp', 'knowledge', 'skills', 'agents', 'roles'] },
     { id: 'platform', i18n: 'navGroups.administration', fallback: "Administration", pages: ['platform-rbac', 'settings', 'api-docs'] }
 ];

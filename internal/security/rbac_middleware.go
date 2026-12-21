@@ -190,6 +190,11 @@ func permissionForRequest(method, fullPath string) string {
 			return "knowledge:read"
 		}
 		return crudPermission(method, "knowledge")
+	case strings.HasPrefix(path, "/cve-validation"):
+		if method == http.MethodGet || method == http.MethodHead {
+			return "cve:read"
+		}
+		return "cve:write"
 	case strings.HasPrefix(path, "/vulnerabilities"):
 		return crudPermission(method, "vulnerability")
 	case path == "/assets/batch-delete", path == "/assets/merge":

@@ -67,6 +67,26 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 		"name": "linkId", "in": "path", "required": true, "description": "Telemetry alert link ID",
 		"schema": map[string]interface{}{"type": "string"},
 	}
+	cveIntelIDParameter := map[string]interface{}{
+		"name": "cveId", "in": "path", "required": true, "description": "CVE identifier, for example CVE-2024-1234",
+		"schema": map[string]interface{}{"type": "string"},
+	}
+	cveValidationIDParameter := map[string]interface{}{
+		"name": "id", "in": "path", "required": true, "description": "CVE validation request ID",
+		"schema": map[string]interface{}{"type": "string"},
+	}
+	cveSourceIDParameter := map[string]interface{}{
+		"name": "id", "in": "path", "required": true, "description": "Defensive detection source ID",
+		"schema": map[string]interface{}{"type": "string"},
+	}
+	cveGapIDParameter := map[string]interface{}{
+		"name": "id", "in": "path", "required": true, "description": "Control gap ID",
+		"schema": map[string]interface{}{"type": "string"},
+	}
+	cveWebhookSourceIDParameter := map[string]interface{}{
+		"name": "sourceId", "in": "path", "required": true, "description": "Detection source ID bound to the webhook token",
+		"schema": map[string]interface{}{"type": "string"},
+	}
 
 	spec := map[string]interface{}{
 		"openapi": "3.0.0",
@@ -1317,6 +1337,626 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 						},
 						"message":  map[string]interface{}{"type": "string", "maxLength": 4000},
 						"fired_at": map[string]interface{}{"type": "string", "format": "date-time"},
+					},
+				},
+				// ==================== CVE-Driven Validation ====================
+				"CVEIntelAffectedProduct": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"vendor":   map[string]interface{}{"type": "string"},
+						"product":  map[string]interface{}{"type": "string"},
+						"versions": map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}},
+						"cpe":      map[string]interface{}{"type": "string"},
+					},
+				},
+				"CVEIntelReference": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"url":    map[string]interface{}{"type": "string"},
+						"source": map[string]interface{}{"type": "string"},
+						"tags":   map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}},
+					},
+				},
+				"CVEIntelRecord": map[string]interface{}{
+					"type":        "object",
+					"description": "Normalized CVE intelligence from CVE.org, NVD, CIRCL, the CISA KEV catalog, and EPSS.",
+					"properties": map[string]interface{}{
+						"cve_id":              map[string]interface{}{"type": "string", "example": "CVE-2024-1234"},
+						"title":               map[string]interface{}{"type": "string"},
+						"description":         map[string]interface{}{"type": "string"},
+						"severity":            map[string]interface{}{"type": "string", "enum": []string{"critical", "high", "medium", "low", "info", "unknown"}},
+						"cvss_score":          map[string]interface{}{"type": "number"},
+						"cvss_vector":         map[string]interface{}{"type": "string"},
+						"cvss_version":        map[string]interface{}{"type": "string"},
+						"exploitation_status": map[string]interface{}{"type": "string", "enum": []string{"active", "likely", "unproven"}},
+						"kev":                 map[string]interface{}{"type": "boolean", "description": "Listed in the CISA Known Exploited Vulnerabilities catalog"},
+						"kev_due_date":        map[string]interface{}{"type": "string"},
+						"epss_score":          map[string]interface{}{"type": "number"},
+						"epss_percentile":     map[string]interface{}{"type": "number"},
+						"cwe_ids":             map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}},
+						"affected_products":   map[string]interface{}{"type": "array", "items": map[string]interface{}{"$ref": "#/components/schemas/CVEIntelAffectedProduct"}},
+						"references":          map[string]interface{}{"type": "array", "items": map[string]interface{}{"$ref": "#/components/schemas/CVEIntelReference"}},
+						"sources":             map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}},
+						"published_at":        map[string]interface{}{"type": "string", "format": "date-time"},
+						"modified_at":         map[string]interface{}{"type": "string", "format": "date-time"},
+						"last_synced_at":      map[string]interface{}{"type": "string", "format": "date-time"},
+						"match_status":        map[string]interface{}{"type": "string", "enum": []string{"unmatched", "matched"}, "description": "Unmatched intelligence stays an awareness record and is never queued for validation"},
+						"match_count":         map[string]interface{}{"type": "integer"},
+						"priority_score":      map[string]interface{}{"type": "integer"},
+						"priority_tier":       map[string]interface{}{"type": "string", "enum": []string{"critical", "high", "medium", "low"}},
+						"created_at":          map[string]interface{}{"type": "string", "format": "date-time"},
+						"updated_at":          map[string]interface{}{"type": "string", "format": "date-time"},
+					},
+				},
+				"CVEIntelPage": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"items":    map[string]interface{}{"type": "array", "items": map[string]interface{}{"$ref": "#/components/schemas/CVEIntelRecord"}},
+						"total":    map[string]interface{}{"type": "integer"},
+						"offset":   map[string]interface{}{"type": "integer"},
+						"limit":    map[string]interface{}{"type": "integer"},
+						"has_more": map[string]interface{}{"type": "boolean"},
+					},
+				},
+				"CVEAssetMatch": map[string]interface{}{
+					"type":        "object",
+					"description": "Authorized asset inventory record matched to a CVE.",
+					"properties": map[string]interface{}{
+						"cve_id":         map[string]interface{}{"type": "string"},
+						"asset_id":       map[string]interface{}{"type": "string"},
+						"project_id":     map[string]interface{}{"type": "string"},
+						"project_name":   map[string]interface{}{"type": "string"},
+						"asset_host":     map[string]interface{}{"type": "string"},
+						"asset_ip":       map[string]interface{}{"type": "string"},
+						"asset_port":     map[string]interface{}{"type": "integer"},
+						"asset_protocol": map[string]interface{}{"type": "string"},
+						"asset_title":    map[string]interface{}{"type": "string"},
+						"asset_server":   map[string]interface{}{"type": "string"},
+						"criticality":    map[string]interface{}{"type": "string"},
+						"environment":    map[string]interface{}{"type": "string"},
+						"confidence":     map[string]interface{}{"type": "number"},
+						"evidence":       map[string]interface{}{"type": "object"},
+						"created_at":     map[string]interface{}{"type": "string", "format": "date-time"},
+						"updated_at":     map[string]interface{}{"type": "string", "format": "date-time"},
+					},
+				},
+				"CVEIntelDetail": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"intel":  map[string]interface{}{"$ref": "#/components/schemas/CVEIntelRecord"},
+						"assets": map[string]interface{}{"type": "array", "items": map[string]interface{}{"$ref": "#/components/schemas/CVEAssetMatch"}},
+					},
+				},
+				"CVEValidationPlanAction": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"name":            map[string]interface{}{"type": "string"},
+						"method":          map[string]interface{}{"type": "string"},
+						"path":            map[string]interface{}{"type": "string"},
+						"headers":         map[string]interface{}{"type": "object", "additionalProperties": map[string]interface{}{"type": "string"}},
+						"timeout_seconds": map[string]interface{}{"type": "integer"},
+						"technique_ids":   map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}},
+					},
+				},
+				"CVEValidationRequest": map[string]interface{}{
+					"type":        "object",
+					"description": "Scoped validation run against one authorized asset. Target host, port, scheme, and methods are fixed when the request is created.",
+					"properties": map[string]interface{}{
+						"id":                    map[string]interface{}{"type": "string"},
+						"cve_id":                map[string]interface{}{"type": "string"},
+						"asset_id":              map[string]interface{}{"type": "string"},
+						"project_id":            map[string]interface{}{"type": "string"},
+						"owner_user_id":         map[string]interface{}{"type": "string"},
+						"mode":                  map[string]interface{}{"type": "string", "enum": []string{"baseline", "validation", "retest"}},
+						"status":                map[string]interface{}{"type": "string", "enum": []string{"awaiting_approval", "queued", "running", "awaiting_measurement", "completed", "rejected", "cancelled", "failed"}},
+						"request_source":        map[string]interface{}{"type": "string"},
+						"risk_tier":             map[string]interface{}{"type": "string"},
+						"priority_score":        map[string]interface{}{"type": "integer"},
+						"attribution_marker":    map[string]interface{}{"type": "string"},
+						"target_url":            map[string]interface{}{"type": "string"},
+						"allowed_host":          map[string]interface{}{"type": "string"},
+						"allowed_port":          map[string]interface{}{"type": "integer"},
+						"allowed_scheme":        map[string]interface{}{"type": "string"},
+						"allowed_methods":       map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}},
+						"plan":                  map[string]interface{}{"type": "array", "items": map[string]interface{}{"$ref": "#/components/schemas/CVEValidationPlanAction"}},
+						"safety":                map[string]interface{}{"type": "object"},
+						"window_start_hour_utc": map[string]interface{}{"type": "integer"},
+						"window_end_hour_utc":   map[string]interface{}{"type": "integer"},
+						"baseline_isolated":     map[string]interface{}{"type": "boolean", "description": "Baseline runs are always isolated from production detections"},
+						"approved_by":           map[string]interface{}{"type": "string"},
+						"approved_at":           map[string]interface{}{"type": "string", "format": "date-time"},
+						"rejected_by":           map[string]interface{}{"type": "string"},
+						"rejected_at":           map[string]interface{}{"type": "string", "format": "date-time"},
+						"rejection_reason":      map[string]interface{}{"type": "string"},
+						"started_at":            map[string]interface{}{"type": "string", "format": "date-time"},
+						"finished_at":           map[string]interface{}{"type": "string", "format": "date-time"},
+						"measurement_due_at":    map[string]interface{}{"type": "string", "format": "date-time"},
+						"measured_at":           map[string]interface{}{"type": "string", "format": "date-time"},
+						"verdict":               map[string]interface{}{"type": "string", "enum": []string{"pending", "blocked", "detected", "missed", "partial", "not_monitored", "inconclusive"}},
+						"disposition":           map[string]interface{}{"type": "string", "enum": []string{"blocked", "detected", "allowed", "unknown"}},
+						"detection_latency_ms":  map[string]interface{}{"type": "integer", "format": "int64"},
+						"decision_summary":      map[string]interface{}{"type": "string"},
+						"retest_of":             map[string]interface{}{"type": "string"},
+						"last_error":            map[string]interface{}{"type": "string"},
+						"attribution_headers":   map[string]interface{}{"type": "object", "additionalProperties": map[string]interface{}{"type": "string"}},
+						"cve_title":             map[string]interface{}{"type": "string"},
+						"cve_severity":          map[string]interface{}{"type": "string"},
+						"asset_host":            map[string]interface{}{"type": "string"},
+						"asset_ip":              map[string]interface{}{"type": "string"},
+						"asset_port":            map[string]interface{}{"type": "integer"},
+						"project_name":          map[string]interface{}{"type": "string"},
+						"action_count":          map[string]interface{}{"type": "integer"},
+						"gap_count":             map[string]interface{}{"type": "integer"},
+						"created_at":            map[string]interface{}{"type": "string", "format": "date-time"},
+						"updated_at":            map[string]interface{}{"type": "string", "format": "date-time"},
+					},
+				},
+				"CVEValidationPage": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"items":    map[string]interface{}{"type": "array", "items": map[string]interface{}{"$ref": "#/components/schemas/CVEValidationRequest"}},
+						"total":    map[string]interface{}{"type": "integer"},
+						"offset":   map[string]interface{}{"type": "integer"},
+						"limit":    map[string]interface{}{"type": "integer"},
+						"has_more": map[string]interface{}{"type": "boolean"},
+					},
+				},
+				"CVEValidationAction": map[string]interface{}{
+					"type":        "object",
+					"description": "One executed plan action with a tamper-evident hash chain.",
+					"properties": map[string]interface{}{
+						"id":                 map[string]interface{}{"type": "string"},
+						"validation_id":      map[string]interface{}{"type": "string"},
+						"sequence":           map[string]interface{}{"type": "integer"},
+						"action_type":        map[string]interface{}{"type": "string"},
+						"name":               map[string]interface{}{"type": "string"},
+						"target_url":         map[string]interface{}{"type": "string"},
+						"method":             map[string]interface{}{"type": "string"},
+						"request_headers":    map[string]interface{}{"type": "object", "additionalProperties": map[string]interface{}{"type": "string"}},
+						"attribution_marker": map[string]interface{}{"type": "string"},
+						"started_at":         map[string]interface{}{"type": "string", "format": "date-time"},
+						"finished_at":        map[string]interface{}{"type": "string", "format": "date-time"},
+						"result_status":      map[string]interface{}{"type": "string", "enum": []string{"completed", "error", "blocked"}},
+						"http_status":        map[string]interface{}{"type": "integer"},
+						"response_excerpt":   map[string]interface{}{"type": "string"},
+						"response_sha256":    map[string]interface{}{"type": "string"},
+						"response_bytes":     map[string]interface{}{"type": "integer"},
+						"evidence":           map[string]interface{}{"type": "object"},
+						"previous_hash":      map[string]interface{}{"type": "string"},
+						"record_hash":        map[string]interface{}{"type": "string"},
+					},
+				},
+				"CVEValidationCorrelation": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"id":            map[string]interface{}{"type": "string"},
+						"validation_id": map[string]interface{}{"type": "string"},
+						"event_id":      map[string]interface{}{"type": "string"},
+						"source_id":     map[string]interface{}{"type": "string"},
+						"link_method":   map[string]interface{}{"type": "string"},
+						"reason":        map[string]interface{}{"type": "string"},
+						"matched_at":    map[string]interface{}{"type": "string", "format": "date-time"},
+						"event":         map[string]interface{}{"$ref": "#/components/schemas/CVEDetectionEvent"},
+					},
+				},
+				"CVEValidationDetail": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"request":      map[string]interface{}{"$ref": "#/components/schemas/CVEValidationRequest"},
+						"actions":      map[string]interface{}{"type": "array", "items": map[string]interface{}{"$ref": "#/components/schemas/CVEValidationAction"}},
+						"correlations": map[string]interface{}{"type": "array", "items": map[string]interface{}{"$ref": "#/components/schemas/CVEValidationCorrelation"}},
+						"gaps":         map[string]interface{}{"type": "array", "items": map[string]interface{}{"$ref": "#/components/schemas/CVEControlGap"}},
+					},
+				},
+				"CVEValidationCreateInput": map[string]interface{}{
+					"type":     "object",
+					"required": []string{"cve_id", "asset_id"},
+					"properties": map[string]interface{}{
+						"cve_id":   map[string]interface{}{"type": "string", "description": "CVE already matched to the authorized asset"},
+						"asset_id": map[string]interface{}{"type": "string", "description": "Active authorized asset ID"},
+						"mode":     map[string]interface{}{"type": "string", "enum": []string{"baseline", "validation", "retest"}, "default": "baseline"},
+						"plan":     map[string]interface{}{"type": "array", "items": map[string]interface{}{"$ref": "#/components/schemas/CVEValidationPlanAction"}, "description": "Optional explicit action plan; omitted entries are derived within configured limits"},
+					},
+				},
+				"CVEValidationMatchOutcome": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"matched_count":    map[string]interface{}{"type": "integer"},
+						"created_queued":   map[string]interface{}{"type": "integer"},
+						"created_awaiting": map[string]interface{}{"type": "integer"},
+					},
+				},
+				"CVESyncRequest": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"cve_ids":      map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}, "description": "Optional subset of CVE IDs to refresh; empty syncs from the configured feeds"},
+						"limit":        map[string]interface{}{"type": "integer", "description": "Optional per-run item cap bounded by max_items_per_sync"},
+						"triggered_by": map[string]interface{}{"type": "string", "readOnly": true, "description": "Set by the server from the authenticated session; client values are overwritten"},
+					},
+				},
+				"CVESyncResult": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"run_id":            map[string]interface{}{"type": "string"},
+						"status":            map[string]interface{}{"type": "string"},
+						"started_at":        map[string]interface{}{"type": "string", "format": "date-time"},
+						"finished_at":       map[string]interface{}{"type": "string", "format": "date-time"},
+						"fetched":           map[string]interface{}{"type": "integer"},
+						"upserted":          map[string]interface{}{"type": "integer"},
+						"matched":           map[string]interface{}{"type": "integer"},
+						"queued":            map[string]interface{}{"type": "integer"},
+						"awaiting_approval": map[string]interface{}{"type": "integer"},
+						"source_counts":     map[string]interface{}{"type": "object", "additionalProperties": map[string]interface{}{"type": "integer"}},
+						"errors":            map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}},
+					},
+				},
+				"CVESyncRun": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"id":                map[string]interface{}{"type": "string"},
+						"started_at":        map[string]interface{}{"type": "string", "format": "date-time"},
+						"finished_at":       map[string]interface{}{"type": "string", "format": "date-time"},
+						"status":            map[string]interface{}{"type": "string"},
+						"triggered_by":      map[string]interface{}{"type": "string"},
+						"fetched":           map[string]interface{}{"type": "integer"},
+						"upserted":          map[string]interface{}{"type": "integer"},
+						"matched":           map[string]interface{}{"type": "integer"},
+						"queued":            map[string]interface{}{"type": "integer"},
+						"awaiting_approval": map[string]interface{}{"type": "integer"},
+						"source_counts":     map[string]interface{}{"type": "object", "additionalProperties": map[string]interface{}{"type": "integer"}},
+						"errors":            map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}},
+					},
+				},
+				"CVEDetectionCoverage": map[string]interface{}{
+					"type":        "object",
+					"description": "Explicit source coverage declaration. Absence of coverage never implies a missed detection.",
+					"properties": map[string]interface{}{
+						"mode":        map[string]interface{}{"type": "string", "enum": []string{"all", "assets", "projects"}, "default": "assets"},
+						"asset_ids":   map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}},
+						"project_ids": map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}},
+					},
+				},
+				"CVEDetectionSourceInput": map[string]interface{}{
+					"type":     "object",
+					"required": []string{"name", "kind"},
+					"properties": map[string]interface{}{
+						"name":     map[string]interface{}{"type": "string", "maxLength": 120},
+						"kind":     map[string]interface{}{"type": "string", "enum": []string{"siem", "edr", "waf"}},
+						"adapter":  map[string]interface{}{"type": "string", "enum": []string{"generic"}, "default": "generic"},
+						"enabled":  map[string]interface{}{"type": "boolean", "default": true},
+						"coverage": map[string]interface{}{"$ref": "#/components/schemas/CVEDetectionCoverage"},
+						"mapping":  map[string]interface{}{"type": "object", "description": "Provider-specific field mapping applied to normalized webhook events"},
+					},
+				},
+				"CVEDetectionSource": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"id":            map[string]interface{}{"type": "string"},
+						"kind":          map[string]interface{}{"type": "string", "enum": []string{"siem", "edr", "waf"}},
+						"adapter":       map[string]interface{}{"type": "string"},
+						"name":          map[string]interface{}{"type": "string"},
+						"enabled":       map[string]interface{}{"type": "boolean"},
+						"coverage":      map[string]interface{}{"$ref": "#/components/schemas/CVEDetectionCoverage"},
+						"mapping":       map[string]interface{}{"type": "object"},
+						"created_by":    map[string]interface{}{"type": "string"},
+						"created_at":    map[string]interface{}{"type": "string", "format": "date-time"},
+						"updated_at":    map[string]interface{}{"type": "string", "format": "date-time"},
+						"last_event_at": map[string]interface{}{"type": "string", "format": "date-time"},
+						"last_error":    map[string]interface{}{"type": "string"},
+					},
+				},
+				"CVEDetectionSourceCredentials": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"source":         map[string]interface{}{"$ref": "#/components/schemas/CVEDetectionSource"},
+						"token":          map[string]interface{}{"type": "string", "description": "One-time bearer token; not returned again"},
+						"signing_secret": map[string]interface{}{"type": "string", "description": "One-time HMAC signing secret; not returned again"},
+						"webhook_path":   map[string]interface{}{"type": "string", "description": "Public webhook path for this source"},
+					},
+				},
+				"CVEDetectionObservables": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"asset_id":      map[string]interface{}{"type": "string"},
+						"validation_id": map[string]interface{}{"type": "string"},
+						"marker":        map[string]interface{}{"type": "string"},
+						"host":          map[string]interface{}{"type": "string"},
+						"ip":            map[string]interface{}{"type": "string"},
+						"url":           map[string]interface{}{"type": "string"},
+						"path":          map[string]interface{}{"type": "string"},
+						"user":          map[string]interface{}{"type": "string"},
+						"process":       map[string]interface{}{"type": "string"},
+					},
+				},
+				"CVEDetectionRule": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"id":   map[string]interface{}{"type": "string"},
+						"name": map[string]interface{}{"type": "string"},
+					},
+				},
+				"CVEDetectionEventInput": map[string]interface{}{
+					"type":        "object",
+					"description": "Normalized SIEM/EDR/WAF detection envelope accepted by the webhook. Unknown fields are rejected.",
+					"required":    []string{"status", "fired_at"},
+					"properties": map[string]interface{}{
+						"external_id": map[string]interface{}{"type": "string", "description": "Provider alert ID; idempotent updates within a source"},
+						"status":      map[string]interface{}{"type": "string", "enum": []string{"fired", "resolved", "suppressed"}},
+						"disposition": map[string]interface{}{"type": "string", "enum": []string{"blocked", "detected", "allowed", "unknown"}, "default": "unknown"},
+						"severity":    map[string]interface{}{"type": "string"},
+						"rule":        map[string]interface{}{"$ref": "#/components/schemas/CVEDetectionRule"},
+						"observables": map[string]interface{}{"$ref": "#/components/schemas/CVEDetectionObservables"},
+						"message":     map[string]interface{}{"type": "string"},
+						"fired_at":    map[string]interface{}{"type": "string", "format": "date-time"},
+					},
+				},
+				"CVEDetectionEvent": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"id":          map[string]interface{}{"type": "string"},
+						"source_id":   map[string]interface{}{"type": "string"},
+						"source_name": map[string]interface{}{"type": "string"},
+						"source_kind": map[string]interface{}{"type": "string"},
+						"external_id": map[string]interface{}{"type": "string"},
+						"status":      map[string]interface{}{"type": "string", "enum": []string{"fired", "resolved", "suppressed"}},
+						"disposition": map[string]interface{}{"type": "string", "enum": []string{"blocked", "detected", "allowed", "unknown"}},
+						"severity":    map[string]interface{}{"type": "string"},
+						"rule_id":     map[string]interface{}{"type": "string"},
+						"rule_name":   map[string]interface{}{"type": "string"},
+						"observables": map[string]interface{}{"$ref": "#/components/schemas/CVEDetectionObservables"},
+						"message":     map[string]interface{}{"type": "string", "description": "Redacted alert message"},
+						"fired_at":    map[string]interface{}{"type": "string", "format": "date-time"},
+						"received_at": map[string]interface{}{"type": "string", "format": "date-time"},
+						"raw_sha256":  map[string]interface{}{"type": "string"},
+						"raw_bytes":   map[string]interface{}{"type": "integer"},
+						"linked":      map[string]interface{}{"type": "boolean", "description": "True when the event was correlated to a validation"},
+					},
+				},
+				"CVEDetectionEventPage": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"events":      map[string]interface{}{"type": "array", "items": map[string]interface{}{"$ref": "#/components/schemas/CVEDetectionEvent"}},
+						"next_offset": map[string]interface{}{"type": "integer"},
+						"has_more":    map[string]interface{}{"type": "boolean"},
+					},
+				},
+				"CVEControlGap": map[string]interface{}{
+					"type":        "object",
+					"description": "Defensive control gap found while measuring a validation run.",
+					"properties": map[string]interface{}{
+						"id":                   map[string]interface{}{"type": "string"},
+						"validation_id":        map[string]interface{}{"type": "string"},
+						"cve_id":               map[string]interface{}{"type": "string"},
+						"asset_id":             map[string]interface{}{"type": "string"},
+						"project_id":           map[string]interface{}{"type": "string"},
+						"kind":                 map[string]interface{}{"type": "string", "enum": []string{"visibility_gap", "detection_gap", "partial_coverage"}},
+						"title":                map[string]interface{}{"type": "string"},
+						"detail":               map[string]interface{}{"type": "string"},
+						"recommendation":       map[string]interface{}{"type": "string"},
+						"severity":             map[string]interface{}{"type": "string"},
+						"status":               map[string]interface{}{"type": "string", "enum": []string{"open", "in_progress", "tuned", "retest_requested", "retest_passed", "retest_failed", "accepted_risk"}},
+						"retest_validation_id": map[string]interface{}{"type": "string"},
+						"resolution_note":      map[string]interface{}{"type": "string"},
+						"created_by":           map[string]interface{}{"type": "string"},
+						"created_at":           map[string]interface{}{"type": "string", "format": "date-time"},
+						"updated_at":           map[string]interface{}{"type": "string", "format": "date-time"},
+						"cve_title":            map[string]interface{}{"type": "string"},
+						"asset_host":           map[string]interface{}{"type": "string"},
+						"asset_ip":             map[string]interface{}{"type": "string"},
+						"project_name":         map[string]interface{}{"type": "string"},
+					},
+				},
+				"CVEGapPage": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"items":    map[string]interface{}{"type": "array", "items": map[string]interface{}{"$ref": "#/components/schemas/CVEControlGap"}},
+						"total":    map[string]interface{}{"type": "integer"},
+						"offset":   map[string]interface{}{"type": "integer"},
+						"limit":    map[string]interface{}{"type": "integer"},
+						"has_more": map[string]interface{}{"type": "boolean"},
+					},
+				},
+				"CVEGapUpdateInput": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"status":          map[string]interface{}{"type": "string", "enum": []string{"open", "in_progress", "tuned", "retest_requested", "retest_passed", "retest_failed", "accepted_risk"}},
+						"resolution_note": map[string]interface{}{"type": "string"},
+					},
+				},
+				"CVEValidationPolicy": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"enabled":                       map[string]interface{}{"type": "boolean"},
+						"ingestion_enabled":             map[string]interface{}{"type": "boolean"},
+						"sync_interval_minutes":         map[string]interface{}{"type": "integer"},
+						"max_items_per_sync":            map[string]interface{}{"type": "integer"},
+						"auto_queue_enabled":            map[string]interface{}{"type": "boolean"},
+						"auto_queue_max_tier":           map[string]interface{}{"type": "integer"},
+						"processing_delay_seconds":      map[string]interface{}{"type": "integer"},
+						"allowed_window_start_hour_utc": map[string]interface{}{"type": "integer"},
+						"allowed_window_end_hour_utc":   map[string]interface{}{"type": "integer"},
+						"attribution_header":            map[string]interface{}{"type": "string"},
+						"attribution_prefix":            map[string]interface{}{"type": "string"},
+						"max_actions_per_run":           map[string]interface{}{"type": "integer"},
+						"max_targets_per_cve":           map[string]interface{}{"type": "integer"},
+						"retention_days":                map[string]interface{}{"type": "integer"},
+						"baseline_isolation":            map[string]interface{}{"type": "boolean"},
+						"canonical_sources":             map[string]interface{}{"type": "object", "additionalProperties": map[string]interface{}{"type": "string"}},
+					},
+				},
+				"CVEValidationOverview": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"enabled":                  map[string]interface{}{"type": "boolean"},
+						"policy":                   map[string]interface{}{"$ref": "#/components/schemas/CVEValidationPolicy"},
+						"last_sync":                map[string]interface{}{"$ref": "#/components/schemas/CVESyncRun"},
+						"counts":                   map[string]interface{}{"type": "object", "additionalProperties": map[string]interface{}{"type": "integer"}},
+						"intel_by_tier":            map[string]interface{}{"type": "object", "additionalProperties": map[string]interface{}{"type": "integer"}},
+						"intel_unmatched":          map[string]interface{}{"type": "integer"},
+						"validations_by_status":    map[string]interface{}{"type": "object", "additionalProperties": map[string]interface{}{"type": "integer"}},
+						"verdicts":                 map[string]interface{}{"type": "object", "additionalProperties": map[string]interface{}{"type": "integer"}},
+						"avg_detection_latency_ms": map[string]interface{}{"type": "integer", "format": "int64"},
+						"detection_samples":        map[string]interface{}{"type": "integer"},
+						"gaps_by_status":           map[string]interface{}{"type": "object", "additionalProperties": map[string]interface{}{"type": "integer"}},
+						"sources":                  map[string]interface{}{"type": "integer"},
+						"enabled_sources":          map[string]interface{}{"type": "integer"},
+						"events":                   map[string]interface{}{"type": "integer"},
+						"coverage_rate":            map[string]interface{}{"type": "number"},
+						"baseline_isolation":       map[string]interface{}{"type": "boolean"},
+						"sources_list":             map[string]interface{}{"type": "array", "items": map[string]interface{}{"$ref": "#/components/schemas/CVEDetectionSource"}},
+					},
+				},
+				"CVEValidationReportSummary": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"intel_total":              map[string]interface{}{"type": "integer"},
+						"matched_intel":            map[string]interface{}{"type": "integer"},
+						"unmatched_intel":          map[string]interface{}{"type": "integer"},
+						"exposure_by_tier":         map[string]interface{}{"type": "object", "additionalProperties": map[string]interface{}{"type": "integer"}},
+						"validations_total":        map[string]interface{}{"type": "integer"},
+						"verdicts":                 map[string]interface{}{"type": "object", "additionalProperties": map[string]interface{}{"type": "integer"}},
+						"avg_detection_latency_ms": map[string]interface{}{"type": "integer", "format": "int64"},
+						"detection_samples":        map[string]interface{}{"type": "integer"},
+						"open_gaps":                map[string]interface{}{"type": "integer"},
+						"coverage_rate":            map[string]interface{}{"type": "number"},
+						"kev_exposure":             map[string]interface{}{"type": "integer"},
+					},
+				},
+				"CVEValidationReportCVERow": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"cve_id":              map[string]interface{}{"type": "string"},
+						"title":               map[string]interface{}{"type": "string"},
+						"severity":            map[string]interface{}{"type": "string"},
+						"priority_tier":       map[string]interface{}{"type": "string"},
+						"priority_score":      map[string]interface{}{"type": "integer"},
+						"exploitation_status": map[string]interface{}{"type": "string"},
+						"cvss_score":          map[string]interface{}{"type": "number"},
+						"epss_score":          map[string]interface{}{"type": "number"},
+						"kev":                 map[string]interface{}{"type": "boolean"},
+						"matched_assets":      map[string]interface{}{"type": "integer"},
+						"validation_count":    map[string]interface{}{"type": "integer"},
+					},
+				},
+				"CVEValidationReportValidationRow": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"id":                   map[string]interface{}{"type": "string"},
+						"cve_id":               map[string]interface{}{"type": "string"},
+						"asset_label":          map[string]interface{}{"type": "string"},
+						"mode":                 map[string]interface{}{"type": "string"},
+						"status":               map[string]interface{}{"type": "string"},
+						"verdict":              map[string]interface{}{"type": "string"},
+						"detection_latency_ms": map[string]interface{}{"type": "integer", "format": "int64"},
+						"baseline_isolated":    map[string]interface{}{"type": "boolean"},
+						"finished_at":          map[string]interface{}{"type": "string", "format": "date-time"},
+					},
+				},
+				"CVEValidationReportSourceRow": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"id":            map[string]interface{}{"type": "string"},
+						"name":          map[string]interface{}{"type": "string"},
+						"kind":          map[string]interface{}{"type": "string"},
+						"enabled":       map[string]interface{}{"type": "boolean"},
+						"events":        map[string]interface{}{"type": "integer"},
+						"correlations":  map[string]interface{}{"type": "integer"},
+						"last_event_at": map[string]interface{}{"type": "string", "format": "date-time"},
+						"last_error":    map[string]interface{}{"type": "string"},
+					},
+				},
+				"CVEValidationReport": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"generated_at": map[string]interface{}{"type": "string", "format": "date-time"},
+						"summary":      map[string]interface{}{"$ref": "#/components/schemas/CVEValidationReportSummary"},
+						"exposure":     map[string]interface{}{"type": "array", "items": map[string]interface{}{"$ref": "#/components/schemas/CVEValidationReportCVERow"}},
+						"validations":  map[string]interface{}{"type": "array", "items": map[string]interface{}{"$ref": "#/components/schemas/CVEValidationReportValidationRow"}},
+						"gaps":         map[string]interface{}{"type": "array", "items": map[string]interface{}{"$ref": "#/components/schemas/CVEControlGap"}},
+						"sources":      map[string]interface{}{"type": "array", "items": map[string]interface{}{"$ref": "#/components/schemas/CVEValidationReportSourceRow"}},
+					},
+				},
+				"CVEValidationConfig": map[string]interface{}{
+					"type":        "object",
+					"description": "Effective cve_validation configuration view. The NVD API key is never returned; nvd_api_key_set reports whether one is stored.",
+					"properties": map[string]interface{}{
+						"enabled":                       map[string]interface{}{"type": "boolean"},
+						"ingestion_enabled":             map[string]interface{}{"type": "boolean"},
+						"sync_interval_minutes":         map[string]interface{}{"type": "integer"},
+						"initial_lookback_hours":        map[string]interface{}{"type": "integer"},
+						"max_items_per_sync":            map[string]interface{}{"type": "integer"},
+						"request_timeout_seconds":       map[string]interface{}{"type": "integer"},
+						"nvd_base_url":                  map[string]interface{}{"type": "string"},
+						"cveorg_base_url":               map[string]interface{}{"type": "string"},
+						"circl_base_url":                map[string]interface{}{"type": "string"},
+						"kev_feed_url":                  map[string]interface{}{"type": "string"},
+						"epss_base_url":                 map[string]interface{}{"type": "string"},
+						"nvd_api_key_set":               map[string]interface{}{"type": "boolean"},
+						"auto_queue_enabled":            map[string]interface{}{"type": "boolean"},
+						"auto_queue_max_tier":           map[string]interface{}{"type": "integer"},
+						"processing_delay_seconds":      map[string]interface{}{"type": "integer"},
+						"allowed_window_start_hour_utc": map[string]interface{}{"type": "integer"},
+						"allowed_window_end_hour_utc":   map[string]interface{}{"type": "integer"},
+						"attribution_header":            map[string]interface{}{"type": "string"},
+						"attribution_prefix":            map[string]interface{}{"type": "string"},
+						"max_actions_per_run":           map[string]interface{}{"type": "integer"},
+						"max_targets_per_cve":           map[string]interface{}{"type": "integer"},
+						"max_response_body_bytes":       map[string]interface{}{"type": "integer", "format": "int64"},
+						"webhook_max_body_bytes":        map[string]interface{}{"type": "integer", "format": "int64"},
+						"webhook_rate_limit_per_minute": map[string]interface{}{"type": "integer"},
+						"retention_days":                map[string]interface{}{"type": "integer"},
+						"baseline_isolation":            map[string]interface{}{"type": "boolean", "description": "Always true; baseline isolation is enforced in code and not configurable"},
+					},
+				},
+				"CVEValidationConfigUpdate": map[string]interface{}{
+					"type":        "object",
+					"description": "Partial cve_validation update. Omitted fields keep their current values. Bounds are validated, for example sync_interval_minutes 5-1440, max_items_per_sync 1-500, request_timeout_seconds 5-120, auto_queue_max_tier 1-4, max_actions_per_run 1-20, max_targets_per_cve 1-100, webhook_rate_limit_per_minute 1-10000, and retention_days 1-3650.",
+					"properties": map[string]interface{}{
+						"enabled":                       map[string]interface{}{"type": "boolean"},
+						"ingestion_enabled":             map[string]interface{}{"type": "boolean"},
+						"sync_interval_minutes":         map[string]interface{}{"type": "integer"},
+						"initial_lookback_hours":        map[string]interface{}{"type": "integer"},
+						"max_items_per_sync":            map[string]interface{}{"type": "integer"},
+						"request_timeout_seconds":       map[string]interface{}{"type": "integer"},
+						"nvd_base_url":                  map[string]interface{}{"type": "string", "format": "uri"},
+						"cveorg_base_url":               map[string]interface{}{"type": "string", "format": "uri"},
+						"circl_base_url":                map[string]interface{}{"type": "string", "format": "uri"},
+						"kev_feed_url":                  map[string]interface{}{"type": "string", "format": "uri"},
+						"epss_base_url":                 map[string]interface{}{"type": "string", "format": "uri"},
+						"nvd_api_key":                   map[string]interface{}{"type": "string", "writeOnly": true, "description": "NVD API key; stored but never echoed back"},
+						"clear_nvd_api_key":             map[string]interface{}{"type": "boolean", "description": "When true, removes the stored NVD API key"},
+						"auto_queue_enabled":            map[string]interface{}{"type": "boolean"},
+						"auto_queue_max_tier":           map[string]interface{}{"type": "integer"},
+						"processing_delay_seconds":      map[string]interface{}{"type": "integer"},
+						"allowed_window_start_hour_utc": map[string]interface{}{"type": "integer"},
+						"allowed_window_end_hour_utc":   map[string]interface{}{"type": "integer"},
+						"attribution_header":            map[string]interface{}{"type": "string"},
+						"attribution_prefix":            map[string]interface{}{"type": "string"},
+						"max_actions_per_run":           map[string]interface{}{"type": "integer"},
+						"max_targets_per_cve":           map[string]interface{}{"type": "integer"},
+						"max_response_body_bytes":       map[string]interface{}{"type": "integer", "format": "int64"},
+						"webhook_max_body_bytes":        map[string]interface{}{"type": "integer", "format": "int64"},
+						"webhook_rate_limit_per_minute": map[string]interface{}{"type": "integer"},
+						"retention_days":                map[string]interface{}{"type": "integer"},
+					},
+				},
+				"CVEValidationSourceTestResult": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"valid":     map[string]interface{}{"type": "boolean"},
+						"ingested":  map[string]interface{}{"type": "boolean", "description": "Always false; the test is a local dry run and stores nothing"},
+						"source_id": map[string]interface{}{"type": "string"},
+						"sample":    map[string]interface{}{"$ref": "#/components/schemas/CVEDetectionEventInput"},
+						"headers":   map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}},
+						"note":      map[string]interface{}{"type": "string"},
+					},
+				},
+				"CVEValidationWebhookAccepted": map[string]interface{}{
+					"type": "object",
+					"properties": map[string]interface{}{
+						"accepted": map[string]interface{}{"type": "boolean"},
+						"event_id": map[string]interface{}{"type": "string"},
+						"status":   map[string]interface{}{"type": "string"},
 					},
 				},
 			},
@@ -7374,6 +8014,760 @@ func (h *OpenAPIHandler) GetOpenAPISpec(c *gin.Context) {
 						"409": map[string]interface{}{"description": "Assessment is archived"},
 						"413": map[string]interface{}{"description": "Webhook payload is too large"},
 						"429": map[string]interface{}{"description": "Rate limit or assessment telemetry event limit reached"},
+					},
+				},
+			},
+
+			// ==================== CVE-Driven Validation ====================
+			"/api/cve-validation/overview": map[string]interface{}{
+				"get": map[string]interface{}{
+					"tags":        []string{"CVE validation"},
+					"summary":     "Get CVE-driven validation overview",
+					"description": "Feature status, active policy, last synchronization run, intelligence and validation counts, verdict distribution, detection latency, control gap counts, and detection source totals. Requires cve:read.",
+					"operationId": "getCVEValidationOverview",
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "CVE validation overview",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/CVEValidationOverview"}},
+							},
+						},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+						"403": map[string]interface{}{"description": "Missing cve:read permission"},
+						"500": map[string]interface{}{"description": "Overview could not be built"},
+						"503": map[string]interface{}{"description": "CVE validation is unavailable"},
+					},
+				},
+			},
+			"/api/cve-validation/intel": map[string]interface{}{
+				"get": map[string]interface{}{
+					"tags":        []string{"CVE validation"},
+					"summary":     "List CVE intelligence",
+					"description": "Paginated CVE intelligence with optional search and filters. Unmatched intelligence remains an awareness record and is never queued for validation. Requires cve:read.",
+					"operationId": "listCVEIntel",
+					"parameters": []map[string]interface{}{
+						map[string]interface{}{"name": "q", "in": "query", "required": false, "description": "Free-text search across CVE ID, title, and description", "schema": map[string]interface{}{"type": "string"}},
+						map[string]interface{}{"name": "priority_tier", "in": "query", "required": false, "schema": map[string]interface{}{"type": "string", "enum": []string{"critical", "high", "medium", "low"}}},
+						map[string]interface{}{"name": "severity", "in": "query", "required": false, "schema": map[string]interface{}{"type": "string", "enum": []string{"critical", "high", "medium", "low", "info", "unknown"}}},
+						map[string]interface{}{"name": "exploitation_status", "in": "query", "required": false, "schema": map[string]interface{}{"type": "string", "enum": []string{"active", "likely", "unproven"}}},
+						map[string]interface{}{"name": "match_status", "in": "query", "required": false, "schema": map[string]interface{}{"type": "string", "enum": []string{"unmatched", "matched"}}},
+						map[string]interface{}{"name": "offset", "in": "query", "required": false, "schema": map[string]interface{}{"type": "integer", "minimum": 0}},
+						map[string]interface{}{"name": "limit", "in": "query", "required": false, "description": "Page size; the service applies its own default and maximum", "schema": map[string]interface{}{"type": "integer"}},
+					},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Paginated CVE intelligence",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/CVEIntelPage"}},
+							},
+						},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+						"403": map[string]interface{}{"description": "Missing cve:read permission"},
+						"500": map[string]interface{}{"description": "Intelligence could not be listed"},
+						"503": map[string]interface{}{"description": "CVE validation is unavailable"},
+					},
+				},
+			},
+			"/api/cve-validation/intel/{cveId}": map[string]interface{}{
+				"get": map[string]interface{}{
+					"tags":        []string{"CVE validation"},
+					"summary":     "Get CVE intelligence detail",
+					"description": "Returns one intelligence record and the authorized assets it is matched to. Requires cve:read.",
+					"operationId": "getCVEIntel",
+					"parameters":  []map[string]interface{}{cveIntelIDParameter},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "CVE intelligence with matched assets",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/CVEIntelDetail"}},
+							},
+						},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+						"403": map[string]interface{}{"description": "Missing cve:read permission"},
+						"404": map[string]interface{}{"description": "CVE intelligence not found"},
+						"500": map[string]interface{}{"description": "Detail could not be loaded"},
+						"503": map[string]interface{}{"description": "CVE validation is unavailable"},
+					},
+				},
+			},
+			"/api/cve-validation/intel/{cveId}/rematch": map[string]interface{}{
+				"post": map[string]interface{}{
+					"tags":        []string{"CVE validation"},
+					"summary":     "Rematch CVE against authorized assets",
+					"description": "Re-evaluates one CVE against the active authorized asset inventory and stages or queues validation requests according to policy. Requires cve:write and an enabled feature; the operation is audited.",
+					"operationId": "rematchCVEIntel",
+					"parameters":  []map[string]interface{}{cveIntelIDParameter},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Rematch outcome",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/CVEValidationMatchOutcome"}},
+							},
+						},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+						"403": map[string]interface{}{"description": "Missing cve:write permission or feature disabled"},
+						"404": map[string]interface{}{"description": "CVE intelligence not found"},
+						"500": map[string]interface{}{"description": "Rematch failed"},
+						"503": map[string]interface{}{"description": "CVE validation is unavailable"},
+					},
+				},
+			},
+			"/api/cve-validation/sync": map[string]interface{}{
+				"post": map[string]interface{}{
+					"tags":        []string{"CVE validation"},
+					"summary":     "Synchronize CVE intelligence",
+					"description": "Fetches intelligence from the configured CVE sources, upserts records, matches authorized assets, and queues validations within policy limits. The triggering user is taken from the session. Requires cve:write and an enabled feature; the operation is audited.",
+					"operationId": "syncCVEIntel",
+					"requestBody": map[string]interface{}{
+						"required": false,
+						"content": map[string]interface{}{
+							"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/CVESyncRequest"}},
+						},
+					},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Synchronization result",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/CVESyncResult"}},
+							},
+						},
+						"400": map[string]interface{}{"description": "Invalid JSON body"},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+						"403": map[string]interface{}{"description": "Missing cve:write permission or feature disabled"},
+						"429": map[string]interface{}{"description": "Synchronization limit reached"},
+						"500": map[string]interface{}{"description": "Synchronization failed"},
+						"503": map[string]interface{}{"description": "CVE validation is unavailable"},
+					},
+				},
+			},
+			"/api/cve-validation/validations": map[string]interface{}{
+				"get": map[string]interface{}{
+					"tags":        []string{"CVE validation"},
+					"summary":     "List CVE validations",
+					"description": "Paginated validation requests with optional status, CVE, asset, mode, verdict, and request source filters. Requires cve:read.",
+					"operationId": "listCVEValidations",
+					"parameters": []map[string]interface{}{
+						map[string]interface{}{"name": "status", "in": "query", "required": false, "schema": map[string]interface{}{"type": "string", "enum": []string{"awaiting_approval", "queued", "running", "awaiting_measurement", "completed", "rejected", "cancelled", "failed"}}},
+						map[string]interface{}{"name": "cve_id", "in": "query", "required": false, "schema": map[string]interface{}{"type": "string"}},
+						map[string]interface{}{"name": "asset_id", "in": "query", "required": false, "schema": map[string]interface{}{"type": "string"}},
+						map[string]interface{}{"name": "mode", "in": "query", "required": false, "schema": map[string]interface{}{"type": "string", "enum": []string{"baseline", "validation", "retest"}}},
+						map[string]interface{}{"name": "verdict", "in": "query", "required": false, "schema": map[string]interface{}{"type": "string", "enum": []string{"pending", "blocked", "detected", "missed", "partial", "not_monitored", "inconclusive"}}},
+						map[string]interface{}{"name": "request_source", "in": "query", "required": false, "schema": map[string]interface{}{"type": "string"}},
+						map[string]interface{}{"name": "offset", "in": "query", "required": false, "schema": map[string]interface{}{"type": "integer", "minimum": 0}},
+						map[string]interface{}{"name": "limit", "in": "query", "required": false, "schema": map[string]interface{}{"type": "integer"}},
+					},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Paginated validation requests",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/CVEValidationPage"}},
+							},
+						},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+						"403": map[string]interface{}{"description": "Missing cve:read permission"},
+						"500": map[string]interface{}{"description": "Validations could not be listed"},
+						"503": map[string]interface{}{"description": "CVE validation is unavailable"},
+					},
+				},
+				"post": map[string]interface{}{
+					"tags":        []string{"CVE validation"},
+					"summary":     "Create manual CVE validation",
+					"description": "Creates an awaiting-approval validation for a CVE already matched to an active authorized asset. Requires cve:write and an enabled feature; the operation is audited.",
+					"operationId": "createCVEValidation",
+					"requestBody": map[string]interface{}{
+						"required": true,
+						"content": map[string]interface{}{
+							"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/CVEValidationCreateInput"}},
+						},
+					},
+					"responses": map[string]interface{}{
+						"201": map[string]interface{}{
+							"description": "Validation request created",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{
+									"schema": map[string]interface{}{
+										"type":       "object",
+										"properties": map[string]interface{}{"request": map[string]interface{}{"$ref": "#/components/schemas/CVEValidationRequest"}},
+									},
+								},
+							},
+						},
+						"400": map[string]interface{}{"description": "Invalid input, CVE not matched to the asset, or asset missing or inactive"},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+						"403": map[string]interface{}{"description": "Missing cve:write permission or feature disabled"},
+						"404": map[string]interface{}{"description": "CVE intelligence not found"},
+						"429": map[string]interface{}{"description": "Validation limit reached"},
+						"500": map[string]interface{}{"description": "Validation could not be created"},
+						"503": map[string]interface{}{"description": "CVE validation is unavailable"},
+					},
+				},
+			},
+			"/api/cve-validation/validations/{id}": map[string]interface{}{
+				"get": map[string]interface{}{
+					"tags":        []string{"CVE validation"},
+					"summary":     "Get CVE validation detail",
+					"description": "Returns the validation request with executed actions, detection correlations, and control gaps. Requires cve:read.",
+					"operationId": "getCVEValidation",
+					"parameters":  []map[string]interface{}{cveValidationIDParameter},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Validation request detail",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/CVEValidationDetail"}},
+							},
+						},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+						"403": map[string]interface{}{"description": "Missing cve:read permission"},
+						"404": map[string]interface{}{"description": "Validation not found"},
+						"500": map[string]interface{}{"description": "Detail could not be loaded"},
+						"503": map[string]interface{}{"description": "CVE validation is unavailable"},
+					},
+				},
+			},
+			"/api/cve-validation/validations/{id}/approve": map[string]interface{}{
+				"post": map[string]interface{}{
+					"tags":        []string{"CVE validation"},
+					"summary":     "Approve CVE validation",
+					"description": "Approves an awaiting-approval request, fixes the execution window, and moves it to the queue. Requires cve:write and an enabled feature; the operation is audited.",
+					"operationId": "approveCVEValidation",
+					"parameters":  []map[string]interface{}{cveValidationIDParameter},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Validation approved",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{
+									"schema": map[string]interface{}{
+										"type":       "object",
+										"properties": map[string]interface{}{"request": map[string]interface{}{"$ref": "#/components/schemas/CVEValidationRequest"}},
+									},
+								},
+							},
+						},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+						"403": map[string]interface{}{"description": "Missing cve:write permission or feature disabled"},
+						"404": map[string]interface{}{"description": "Validation not found"},
+						"409": map[string]interface{}{"description": "Validation state changed or is not awaiting approval"},
+						"500": map[string]interface{}{"description": "Approval failed"},
+						"503": map[string]interface{}{"description": "CVE validation is unavailable"},
+					},
+				},
+			},
+			"/api/cve-validation/validations/{id}/reject": map[string]interface{}{
+				"post": map[string]interface{}{
+					"tags":        []string{"CVE validation"},
+					"summary":     "Reject CVE validation",
+					"description": "Rejects a validation request with an optional reason. Requires cve:write and an enabled feature; the operation is audited.",
+					"operationId": "rejectCVEValidation",
+					"parameters":  []map[string]interface{}{cveValidationIDParameter},
+					"requestBody": map[string]interface{}{
+						"required": false,
+						"content": map[string]interface{}{
+							"application/json": map[string]interface{}{
+								"schema": map[string]interface{}{
+									"type":       "object",
+									"properties": map[string]interface{}{"reason": map[string]interface{}{"type": "string"}},
+								},
+							},
+						},
+					},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Validation rejected",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{
+									"schema": map[string]interface{}{
+										"type":       "object",
+										"properties": map[string]interface{}{"request": map[string]interface{}{"$ref": "#/components/schemas/CVEValidationRequest"}},
+									},
+								},
+							},
+						},
+						"400": map[string]interface{}{"description": "Invalid JSON body"},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+						"403": map[string]interface{}{"description": "Missing cve:write permission or feature disabled"},
+						"404": map[string]interface{}{"description": "Validation not found"},
+						"409": map[string]interface{}{"description": "Validation state changed"},
+						"500": map[string]interface{}{"description": "Rejection failed"},
+						"503": map[string]interface{}{"description": "CVE validation is unavailable"},
+					},
+				},
+			},
+			"/api/cve-validation/validations/{id}/cancel": map[string]interface{}{
+				"post": map[string]interface{}{
+					"tags":        []string{"CVE validation"},
+					"summary":     "Cancel CVE validation",
+					"description": "Cancels a queued, running, or measurement-pending validation. Requires cve:write and an enabled feature; the operation is audited.",
+					"operationId": "cancelCVEValidation",
+					"parameters":  []map[string]interface{}{cveValidationIDParameter},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Validation cancelled",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{
+									"schema": map[string]interface{}{
+										"type":       "object",
+										"properties": map[string]interface{}{"request": map[string]interface{}{"$ref": "#/components/schemas/CVEValidationRequest"}},
+									},
+								},
+							},
+						},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+						"403": map[string]interface{}{"description": "Missing cve:write permission or feature disabled"},
+						"404": map[string]interface{}{"description": "Validation not found"},
+						"409": map[string]interface{}{"description": "Validation state changed"},
+						"500": map[string]interface{}{"description": "Cancellation failed"},
+						"503": map[string]interface{}{"description": "CVE validation is unavailable"},
+					},
+				},
+			},
+			"/api/cve-validation/validations/{id}/retest": map[string]interface{}{
+				"post": map[string]interface{}{
+					"tags":        []string{"CVE validation"},
+					"summary":     "Queue a validation retest",
+					"description": "Creates a retest validation linked to the original run, optionally for a specific control gap. Requires cve:write and an enabled feature; the operation is audited.",
+					"operationId": "retestCVEValidation",
+					"parameters":  []map[string]interface{}{cveValidationIDParameter},
+					"requestBody": map[string]interface{}{
+						"required": false,
+						"content": map[string]interface{}{
+							"application/json": map[string]interface{}{
+								"schema": map[string]interface{}{
+									"type":       "object",
+									"properties": map[string]interface{}{"gap_id": map[string]interface{}{"type": "string", "description": "Optional control gap to retest"}},
+								},
+							},
+						},
+					},
+					"responses": map[string]interface{}{
+						"201": map[string]interface{}{
+							"description": "Retest validation created",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{
+									"schema": map[string]interface{}{
+										"type":       "object",
+										"properties": map[string]interface{}{"request": map[string]interface{}{"$ref": "#/components/schemas/CVEValidationRequest"}},
+									},
+								},
+							},
+						},
+						"400": map[string]interface{}{"description": "Invalid JSON body or gap does not belong to the validation"},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+						"403": map[string]interface{}{"description": "Missing cve:write permission or feature disabled"},
+						"404": map[string]interface{}{"description": "Validation or gap not found"},
+						"409": map[string]interface{}{"description": "Validation state changed"},
+						"429": map[string]interface{}{"description": "Validation limit reached"},
+						"500": map[string]interface{}{"description": "Retest could not be created"},
+						"503": map[string]interface{}{"description": "CVE validation is unavailable"},
+					},
+				},
+			},
+			"/api/cve-validation/sources": map[string]interface{}{
+				"get": map[string]interface{}{
+					"tags":        []string{"CVE validation"},
+					"summary":     "List detection sources",
+					"description": "Returns feature status and defensive detection sources. When the feature is disabled the response is enabled=false with an empty list. Requires cve:read.",
+					"operationId": "listCVEDetectionSources",
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Feature status and detection sources",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{
+									"schema": map[string]interface{}{
+										"type": "object",
+										"properties": map[string]interface{}{
+											"enabled": map[string]interface{}{"type": "boolean"},
+											"sources": map[string]interface{}{"type": "array", "items": map[string]interface{}{"$ref": "#/components/schemas/CVEDetectionSource"}},
+										},
+									},
+								},
+							},
+						},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+						"403": map[string]interface{}{"description": "Missing cve:read permission"},
+						"500": map[string]interface{}{"description": "Sources could not be listed"},
+						"503": map[string]interface{}{"description": "CVE validation is unavailable"},
+					},
+				},
+				"post": map[string]interface{}{
+					"tags":        []string{"CVE validation"},
+					"summary":     "Create detection source",
+					"description": "Creates a defensive SIEM/EDR/WAF webhook source. The bearer token and signing secret are returned only once and the response is marked no-store; store them securely. Requires cve:write and an enabled feature; the operation is audited.",
+					"operationId": "createCVEDetectionSource",
+					"requestBody": map[string]interface{}{
+						"required": true,
+						"content": map[string]interface{}{
+							"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/CVEDetectionSourceInput"}},
+						},
+					},
+					"responses": map[string]interface{}{
+						"201": map[string]interface{}{
+							"description": "Detection source created with one-time credentials",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/CVEDetectionSourceCredentials"}},
+							},
+						},
+						"400": map[string]interface{}{"description": "Invalid source input"},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+						"403": map[string]interface{}{"description": "Missing cve:write permission or feature disabled"},
+						"429": map[string]interface{}{"description": "Detection source limit reached"},
+						"500": map[string]interface{}{"description": "Source could not be created"},
+						"503": map[string]interface{}{"description": "CVE validation is unavailable"},
+					},
+				},
+			},
+			"/api/cve-validation/sources/{id}": map[string]interface{}{
+				"put": map[string]interface{}{
+					"tags":        []string{"CVE validation"},
+					"summary":     "Update detection source",
+					"description": "Updates a defensive detection source. Omitted fields keep their current values. Requires cve:write and an enabled feature; the operation is audited.",
+					"operationId": "updateCVEDetectionSource",
+					"parameters":  []map[string]interface{}{cveSourceIDParameter},
+					"requestBody": map[string]interface{}{
+						"required": true,
+						"content": map[string]interface{}{
+							"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/CVEDetectionSourceInput"}},
+						},
+					},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Detection source updated",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{
+									"schema": map[string]interface{}{
+										"type":       "object",
+										"properties": map[string]interface{}{"source": map[string]interface{}{"$ref": "#/components/schemas/CVEDetectionSource"}},
+									},
+								},
+							},
+						},
+						"400": map[string]interface{}{"description": "Invalid source input"},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+						"403": map[string]interface{}{"description": "Missing cve:write permission or feature disabled"},
+						"404": map[string]interface{}{"description": "Detection source not found"},
+						"500": map[string]interface{}{"description": "Source could not be updated"},
+						"503": map[string]interface{}{"description": "CVE validation is unavailable"},
+					},
+				},
+				"delete": map[string]interface{}{
+					"tags":        []string{"CVE validation"},
+					"summary":     "Delete detection source",
+					"description": "Deletes a defensive detection source. Requires cve:write and an enabled feature; the operation is audited.",
+					"operationId": "deleteCVEDetectionSource",
+					"parameters":  []map[string]interface{}{cveSourceIDParameter},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Detection source deleted",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{
+									"schema": map[string]interface{}{
+										"type":       "object",
+										"properties": map[string]interface{}{"deleted": map[string]interface{}{"type": "boolean"}},
+									},
+								},
+							},
+						},
+						"400": map[string]interface{}{"description": "Invalid JSON body; only an empty body is accepted"},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+						"403": map[string]interface{}{"description": "Missing cve:write permission or feature disabled"},
+						"404": map[string]interface{}{"description": "Detection source not found"},
+						"500": map[string]interface{}{"description": "Source could not be deleted"},
+						"503": map[string]interface{}{"description": "CVE validation is unavailable"},
+					},
+				},
+			},
+			"/api/cve-validation/sources/{id}/rotate": map[string]interface{}{
+				"post": map[string]interface{}{
+					"tags":        []string{"CVE validation"},
+					"summary":     "Rotate detection source credentials",
+					"description": "Generates a new bearer token and signing secret for a source. The previous credentials stop working and the new ones are returned only once with no-store caching. Requires cve:write and an enabled feature; the operation is audited.",
+					"operationId": "rotateCVEDetectionSource",
+					"parameters":  []map[string]interface{}{cveSourceIDParameter},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Rotated credentials returned once",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/CVEDetectionSourceCredentials"}},
+							},
+						},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+						"403": map[string]interface{}{"description": "Missing cve:write permission or feature disabled"},
+						"404": map[string]interface{}{"description": "Detection source not found"},
+						"500": map[string]interface{}{"description": "Credentials could not be rotated"},
+						"503": map[string]interface{}{"description": "CVE validation is unavailable"},
+					},
+				},
+			},
+			"/api/cve-validation/sources/{id}/test": map[string]interface{}{
+				"post": map[string]interface{}{
+					"tags":        []string{"CVE validation"},
+					"summary":     "Validate a local detection sample",
+					"description": "Validates a sample detection envelope against the source configuration locally; no outbound request is made and no event is stored. A default sample is used when none is supplied. Requires cve:write and an enabled feature.",
+					"operationId": "testCVEDetectionSource",
+					"parameters":  []map[string]interface{}{cveSourceIDParameter},
+					"requestBody": map[string]interface{}{
+						"required": false,
+						"content": map[string]interface{}{
+							"application/json": map[string]interface{}{
+								"schema": map[string]interface{}{
+									"type": "object",
+									"properties": map[string]interface{}{
+										"sample": map[string]interface{}{"$ref": "#/components/schemas/CVEDetectionEventInput"},
+									},
+								},
+							},
+						},
+					},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Sample validated locally",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/CVEValidationSourceTestResult"}},
+							},
+						},
+						"400": map[string]interface{}{"description": "Invalid sample or JSON body"},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+						"403": map[string]interface{}{"description": "Missing cve:write permission or feature disabled"},
+						"404": map[string]interface{}{"description": "Detection source not found"},
+						"500": map[string]interface{}{"description": "Sample could not be validated"},
+						"503": map[string]interface{}{"description": "CVE validation is unavailable"},
+					},
+				},
+			},
+			"/api/cve-validation/events": map[string]interface{}{
+				"get": map[string]interface{}{
+					"tags":        []string{"CVE validation"},
+					"summary":     "List detection events",
+					"description": "Paginated normalized detection events from defensive sources. When the feature is disabled an empty page is returned. Requires cve:read.",
+					"operationId": "listCVEDetectionEvents",
+					"parameters": []map[string]interface{}{
+						map[string]interface{}{"name": "source_id", "in": "query", "required": false, "schema": map[string]interface{}{"type": "string"}},
+						map[string]interface{}{"name": "status", "in": "query", "required": false, "schema": map[string]interface{}{"type": "string", "enum": []string{"fired", "resolved", "suppressed"}}},
+						map[string]interface{}{"name": "offset", "in": "query", "required": false, "schema": map[string]interface{}{"type": "integer", "minimum": 0}},
+						map[string]interface{}{"name": "limit", "in": "query", "required": false, "schema": map[string]interface{}{"type": "integer"}},
+					},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Paginated detection events",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/CVEDetectionEventPage"}},
+							},
+						},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+						"403": map[string]interface{}{"description": "Missing cve:read permission"},
+						"500": map[string]interface{}{"description": "Events could not be listed"},
+						"503": map[string]interface{}{"description": "CVE validation is unavailable"},
+					},
+				},
+			},
+			"/api/cve-validation/gaps": map[string]interface{}{
+				"get": map[string]interface{}{
+					"tags":        []string{"CVE validation"},
+					"summary":     "List control gaps",
+					"description": "Paginated defensive control gaps with optional status, CVE, and project filters. Requires cve:read.",
+					"operationId": "listCVEControlGaps",
+					"parameters": []map[string]interface{}{
+						map[string]interface{}{"name": "status", "in": "query", "required": false, "schema": map[string]interface{}{"type": "string", "enum": []string{"open", "in_progress", "tuned", "retest_requested", "retest_passed", "retest_failed", "accepted_risk"}}},
+						map[string]interface{}{"name": "cve_id", "in": "query", "required": false, "schema": map[string]interface{}{"type": "string"}},
+						map[string]interface{}{"name": "project_id", "in": "query", "required": false, "schema": map[string]interface{}{"type": "string"}},
+						map[string]interface{}{"name": "offset", "in": "query", "required": false, "schema": map[string]interface{}{"type": "integer", "minimum": 0}},
+						map[string]interface{}{"name": "limit", "in": "query", "required": false, "schema": map[string]interface{}{"type": "integer"}},
+					},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Paginated control gaps",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/CVEGapPage"}},
+							},
+						},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+						"403": map[string]interface{}{"description": "Missing cve:read permission"},
+						"500": map[string]interface{}{"description": "Gaps could not be listed"},
+						"503": map[string]interface{}{"description": "CVE validation is unavailable"},
+					},
+				},
+			},
+			"/api/cve-validation/gaps/{id}": map[string]interface{}{
+				"put": map[string]interface{}{
+					"tags":        []string{"CVE validation"},
+					"summary":     "Update control gap",
+					"description": "Updates follow-up status and resolution note for a control gap. Requires cve:write and an enabled feature; the operation is audited.",
+					"operationId": "updateCVEControlGap",
+					"parameters":  []map[string]interface{}{cveGapIDParameter},
+					"requestBody": map[string]interface{}{
+						"required": true,
+						"content": map[string]interface{}{
+							"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/CVEGapUpdateInput"}},
+						},
+					},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Control gap updated",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{
+									"schema": map[string]interface{}{
+										"type":       "object",
+										"properties": map[string]interface{}{"gap": map[string]interface{}{"$ref": "#/components/schemas/CVEControlGap"}},
+									},
+								},
+							},
+						},
+						"400": map[string]interface{}{"description": "Invalid gap update input"},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+						"403": map[string]interface{}{"description": "Missing cve:write permission or feature disabled"},
+						"404": map[string]interface{}{"description": "Control gap not found"},
+						"409": map[string]interface{}{"description": "Control gap state changed"},
+						"500": map[string]interface{}{"description": "Gap could not be updated"},
+						"503": map[string]interface{}{"description": "CVE validation is unavailable"},
+					},
+				},
+			},
+			"/api/cve-validation/gaps/{id}/retest": map[string]interface{}{
+				"post": map[string]interface{}{
+					"tags":        []string{"CVE validation"},
+					"summary":     "Queue a gap retest",
+					"description": "Creates a retest validation for a control gap. Requires cve:write and an enabled feature; the operation is audited.",
+					"operationId": "retestCVEControlGap",
+					"parameters":  []map[string]interface{}{cveGapIDParameter},
+					"responses": map[string]interface{}{
+						"201": map[string]interface{}{
+							"description": "Retest validation created",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{
+									"schema": map[string]interface{}{
+										"type":       "object",
+										"properties": map[string]interface{}{"request": map[string]interface{}{"$ref": "#/components/schemas/CVEValidationRequest"}},
+									},
+								},
+							},
+						},
+						"400": map[string]interface{}{"description": "Invalid JSON body"},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+						"403": map[string]interface{}{"description": "Missing cve:write permission or feature disabled"},
+						"404": map[string]interface{}{"description": "Control gap not found"},
+						"409": map[string]interface{}{"description": "Control gap state changed"},
+						"429": map[string]interface{}{"description": "Validation limit reached"},
+						"500": map[string]interface{}{"description": "Retest could not be created"},
+						"503": map[string]interface{}{"description": "CVE validation is unavailable"},
+					},
+				},
+			},
+			"/api/cve-validation/report": map[string]interface{}{
+				"get": map[string]interface{}{
+					"tags":        []string{"CVE validation"},
+					"summary":     "Get CVE validation report",
+					"description": "Structured exposure, validation, control gap, and detection source report with summary metrics. Requires cve:read.",
+					"operationId": "getCVEValidationReport",
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "CVE validation report",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/CVEValidationReport"}},
+							},
+						},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+						"403": map[string]interface{}{"description": "Missing cve:read permission"},
+						"500": map[string]interface{}{"description": "Report could not be built"},
+						"503": map[string]interface{}{"description": "CVE validation is unavailable"},
+					},
+				},
+			},
+			"/api/cve-validation/report.md": map[string]interface{}{
+				"get": map[string]interface{}{
+					"tags":        []string{"CVE validation"},
+					"summary":     "Download CVE validation report as Markdown",
+					"description": "Renders the same report as a downloadable Markdown attachment. Requires cve:read.",
+					"operationId": "getCVEValidationReportMarkdown",
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Markdown report attachment",
+							"content": map[string]interface{}{
+								"text/markdown": map[string]interface{}{"schema": map[string]interface{}{"type": "string"}},
+							},
+						},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+						"403": map[string]interface{}{"description": "Missing cve:read permission"},
+						"500": map[string]interface{}{"description": "Report could not be built"},
+						"503": map[string]interface{}{"description": "CVE validation is unavailable"},
+					},
+				},
+			},
+			"/api/config/cve-validation": map[string]interface{}{
+				"get": map[string]interface{}{
+					"tags":        []string{"Configuration management"},
+					"summary":     "Get CVE-driven validation configuration",
+					"description": "Returns the effective cve_validation configuration. The NVD API key is never returned; nvd_api_key_set indicates whether one is stored. Requires config:read.",
+					"operationId": "getCVEValidationConfig",
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "CVE validation configuration",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/CVEValidationConfig"}},
+							},
+						},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+						"403": map[string]interface{}{"description": "Missing config:read permission"},
+						"500": map[string]interface{}{"description": "Configuration could not be read"},
+					},
+				},
+				"put": map[string]interface{}{
+					"tags":        []string{"Configuration management"},
+					"summary":     "Update CVE-driven validation configuration",
+					"description": "Overlays provided fields onto the current cve_validation section, validates bounds, persists the section, and updates the live configuration used by the background worker. Omitted fields keep their current values. Set clear_nvd_api_key to true to remove the stored NVD API key. Requires config:write.",
+					"operationId": "updateCVEValidationConfig",
+					"requestBody": map[string]interface{}{
+						"required": true,
+						"content": map[string]interface{}{
+							"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/CVEValidationConfigUpdate"}},
+						},
+					},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Saved CVE validation configuration",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/CVEValidationConfig"}},
+							},
+						},
+						"400": map[string]interface{}{"description": "Invalid configuration payload or out-of-bounds values"},
+						"401": map[string]interface{}{"description": "Unauthorized"},
+						"403": map[string]interface{}{"description": "Missing config:write permission"},
+						"500": map[string]interface{}{"description": "Configuration could not be saved"},
+					},
+				},
+			},
+			"/api/webhooks/cve-validation/{sourceId}": map[string]interface{}{
+				"post": map[string]interface{}{
+					"tags":        []string{"CVE validation"},
+					"summary":     "Ingest CVE validation detection webhook event",
+					"description": "Public per-source webhook mounted outside user-session authentication. Requires Authorization: Bearer <token> or X-CSAI-Webhook-Token: <token>. Optional HMAC-SHA256 signature uses X-CSAI-Signature: sha256=<hex> over <X-CSAI-Timestamp>.<raw body> with a 300-second replay window; when either signature header is present both are required. Requests are rate-limited and bodies are bounded by cve_validation.webhook_max_body_bytes. Only normalized fields, a SHA-256 digest, and the byte count are stored; raw payloads are not retained.",
+					"operationId": "ingestCVEValidationWebhook",
+					"security":    []map[string]interface{}{},
+					"parameters": []map[string]interface{}{
+						cveWebhookSourceIDParameter,
+						map[string]interface{}{"name": "Authorization", "in": "header", "required": false, "description": "Bearer <token> (alternative to X-CSAI-Webhook-Token)", "schema": map[string]interface{}{"type": "string"}},
+						map[string]interface{}{"name": "X-CSAI-Webhook-Token", "in": "header", "required": false, "description": "Per-source webhook token", "schema": map[string]interface{}{"type": "string"}},
+						map[string]interface{}{"name": "X-CSAI-Timestamp", "in": "header", "required": false, "description": "Unix timestamp in seconds used with HMAC signing and replay protection", "schema": map[string]interface{}{"type": "string"}},
+						map[string]interface{}{"name": "X-CSAI-Signature", "in": "header", "required": false, "description": "sha256=<hex> HMAC-SHA256 over <timestamp>.<raw body>", "schema": map[string]interface{}{"type": "string"}},
+					},
+					"requestBody": map[string]interface{}{
+						"required": true,
+						"content": map[string]interface{}{
+							"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/CVEDetectionEventInput"}},
+						},
+					},
+					"responses": map[string]interface{}{
+						"200": map[string]interface{}{
+							"description": "Event accepted",
+							"content": map[string]interface{}{
+								"application/json": map[string]interface{}{"schema": map[string]interface{}{"$ref": "#/components/schemas/CVEValidationWebhookAccepted"}},
+							},
+						},
+						"400": map[string]interface{}{"description": "Invalid webhook JSON envelope or event fields"},
+						"401": map[string]interface{}{"description": "Missing or invalid webhook credentials or signature"},
+						"404": map[string]interface{}{"description": "Feature disabled or source unavailable"},
+						"413": map[string]interface{}{"description": "Webhook payload is too large"},
+						"429": map[string]interface{}{"description": "Webhook rate limit exceeded"},
+						"500": map[string]interface{}{"description": "Could not store detection event"},
+						"503": map[string]interface{}{"description": "Server is in maintenance mode"},
 					},
 				},
 			},

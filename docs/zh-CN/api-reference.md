@@ -389,6 +389,24 @@ C2：
 - 请求体受 `purple_team.webhook_max_body_bytes` 限制；不保留原始负载，仅存储规范化字段、脱敏消息、SHA-256 摘要和字节数。
 - 规范化信封接受 `external_id`、`status`、`disposition`、`severity`、`rule`、`techniques`、`observables`、`message` 和 `fired_at`。完整信封示例和自动关联规则见上述规范文档。
 
+## CVE 驱动验证
+
+可选的 CVE 情报摄入、授权资产匹配、有界验证探测以及 SIEM/EDR/WAF 关联默认禁用，通过顶层 `cve_validation` 配置段启用。完整规范见 [CVE 驱动验证](../en-US/cve-validation.md)，配置与操作说明见[用户指南](../en-US/cve-validation-guide.md)。
+
+- `GET /api/cve-validation/overview`：策略、计数、优先级分层、验证状态、判定结果、平均检测时延、控制缺口、检测来源、覆盖率以及最近一次同步。
+- `POST /api/cve-validation/sync`：摄入情报并匹配资产；可选 `cve_ids` 和 `limit`。
+- `GET /api/cve-validation/intel` 与 `GET /api/cve-validation/intel/:cveId`：列出情报或读取单条记录及其资产匹配；`POST /api/cve-validation/intel/:cveId/rematch` 重新执行匹配。
+- `GET/POST /api/cve-validation/validations`：列出或手动创建验证请求；`GET /api/cve-validation/validations/:id` 返回请求详情以及探测动作、关联和控制缺口。
+- `POST /api/cve-validation/validations/:id/approve`、`/reject`、`/cancel`、`/retest`：人工审批、拒绝、取消与重测入队。
+- `GET/POST /api/cve-validation/sources`、`PUT/DELETE /api/cve-validation/sources/:id`、`POST /api/cve-validation/sources/:id/rotate` 与 `POST /api/cve-validation/sources/:id/test`：检测来源生命周期。创建与轮换一次性返回凭据；测试仅校验本地样例。
+- `GET /api/cve-validation/events`：已摄入的检测事件，可按 `source_id` 和 `status` 过滤。
+- `GET /api/cve-validation/gaps`、`PUT /api/cve-validation/gaps/:id` 与 `POST /api/cve-validation/gaps/:id/retest`：控制缺口与重测。
+- `GET /api/cve-validation/report` 与 `GET /api/cve-validation/report.md`：结构化 JSON 报告和 Markdown 报告。
+- `GET/PUT /api/config/cve-validation`：读取或更新 `cve_validation` 配置段。
+- `POST /api/webhooks/cve-validation/:sourceId`：检测 Webhook，使用来源 Bearer 令牌和可选 HMAC-SHA256 签名，而不是用户会话。
+
+运维端点在 GET/HEAD 请求时需要 `cve:read`，其他方法需要 `cve:write`；配置接口需要 `config:read` / `config:write`。
+
 ## API 稳定性分层
 
 | API 类型 | 稳定性 | 集成建议 |

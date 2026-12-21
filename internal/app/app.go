@@ -48,42 +48,44 @@ import (
 
 // App represents the application.
 type App struct {
-	shutdownOnce        sync.Once
-	config              *config.Config
-	configDir           string
-	logger              *logger.Logger
-	router              *gin.Engine
-	mcpServer           *mcp.Server
-	externalMCPMgr      *mcp.ExternalMCPManager
-	agent               *agent.Agent
-	executor            *security.Executor
-	db                  *database.DB
-	knowledgeDB         *database.DB // Knowledge base database connection (when using a separate database)
-	auth                *security.AuthManager
-	knowledgeManager    *knowledge.Manager        // Knowledge base manager (for dynamic initialization)
-	knowledgeRetriever  *knowledge.Retriever      // Knowledge base retriever (for dynamic initialization)
-	knowledgeIndexer    *knowledge.Indexer        // Knowledge base indexer (for dynamic initialization)
-	knowledgeHandler    *handler.KnowledgeHandler // Knowledge base handler (for dynamic initialization)
-	agentHandler        *handler.AgentHandler     // Agent handler (for updating the knowledge base manager)
-	robotHandler        *handler.RobotHandler     // Robot handler (DingTalk/Lark/WeCom, etc.)
-	robotMu             sync.Mutex                // Protects robot long-connection cancel functions
-	dingCancel          context.CancelFunc        // DingTalk Stream cancel function, used to restart on configuration changes
-	larkCancel          context.CancelFunc        // Lark long-connection cancel function, used to restart on configuration changes
-	wechatCancel        context.CancelFunc        // WeChat iLink long-polling cancel function
-	telegramCancel      context.CancelFunc        // Telegram long-polling cancel function
-	slackCancel         context.CancelFunc        // Slack Socket Mode cancel function
-	discordCancel       context.CancelFunc        // Discord Gateway cancel function
-	qqCancel            context.CancelFunc        // QQ WebSocket cancel function
-	alertCancel         context.CancelFunc        // Vulnerability alert persistent delivery worker
-	asmResultSyncCancel context.CancelFunc        // ASM task progress and result sync worker
-	c2Manager           *c2.Manager               // C2 manager (nil when C2 is disabled)
-	c2Watchdog          *c2.SessionWatchdog       // C2 session watchdog
-	c2WatchdogCancel    context.CancelFunc        // Watchdog cancel function
-	c2Handler           *handler.C2Handler        // C2 REST (lifecycle synchronized with Manager)
-	storageHandler      *handler.StorageHandler   // Workspace storage usage statistics and garbage cleanup
-	auditSvc            *audit.Service
-	pluginHub           *pluginhub.Manager
-	instanceUnlock      func()
+	shutdownOnce         sync.Once
+	config               *config.Config
+	configDir            string
+	logger               *logger.Logger
+	router               *gin.Engine
+	mcpServer            *mcp.Server
+	externalMCPMgr       *mcp.ExternalMCPManager
+	agent                *agent.Agent
+	executor             *security.Executor
+	db                   *database.DB
+	knowledgeDB          *database.DB // Knowledge base database connection (when using a separate database)
+	auth                 *security.AuthManager
+	knowledgeManager     *knowledge.Manager        // Knowledge base manager (for dynamic initialization)
+	knowledgeRetriever   *knowledge.Retriever      // Knowledge base retriever (for dynamic initialization)
+	knowledgeIndexer     *knowledge.Indexer        // Knowledge base indexer (for dynamic initialization)
+	knowledgeHandler     *handler.KnowledgeHandler // Knowledge base handler (for dynamic initialization)
+	agentHandler         *handler.AgentHandler     // Agent handler (for updating the knowledge base manager)
+	robotHandler         *handler.RobotHandler     // Robot handler (DingTalk/Lark/WeCom, etc.)
+	robotMu              sync.Mutex                // Protects robot long-connection cancel functions
+	dingCancel           context.CancelFunc        // DingTalk Stream cancel function, used to restart on configuration changes
+	larkCancel           context.CancelFunc        // Lark long-connection cancel function, used to restart on configuration changes
+	wechatCancel         context.CancelFunc        // WeChat iLink long-polling cancel function
+	telegramCancel       context.CancelFunc        // Telegram long-polling cancel function
+	slackCancel          context.CancelFunc        // Slack Socket Mode cancel function
+	discordCancel        context.CancelFunc        // Discord Gateway cancel function
+	qqCancel             context.CancelFunc        // QQ WebSocket cancel function
+	alertCancel          context.CancelFunc        // Vulnerability alert persistent delivery worker
+	asmResultSyncCancel  context.CancelFunc        // ASM task progress and result sync worker
+	c2Manager            *c2.Manager               // C2 manager (nil when C2 is disabled)
+	c2Watchdog           *c2.SessionWatchdog       // C2 session watchdog
+	c2WatchdogCancel     context.CancelFunc        // Watchdog cancel function
+	c2Handler            *handler.C2Handler        // C2 REST (lifecycle synchronized with Manager)
+	storageHandler       *handler.StorageHandler   // Workspace storage usage statistics and garbage cleanup
+	auditSvc             *audit.Service
+	pluginHub            *pluginhub.Manager
+	cveValidationHandler *handler.CVEValidationHandler
+	cveValidationCancel  context.CancelFunc
+	instanceUnlock       func()
 }
 
 // New creates a new application.
@@ -515,6 +517,11 @@ func New(cfg *config.Config, log *logger.Logger, configPath, updateActivation st
 	}
 	configHandler.SetToolGuard(toolGuard)
 	configHandler.SetAudit(auditSvc)
+	cveValidationHandler := handler.NewCVEValidationHandler(db, log.Logger)
+	cveValidationHandler.SetAudit(auditSvc)
+	if err := cveValidationHandler.InitCVEValidation(configHandler.RuntimeConfigSnapshot); err != nil {
+		return nil, fmt.Errorf("initialize CVE-driven validation: %w", err)
+	}
 	agentHandler.SetHitlToolWhitelistSaver(configHandler)
 	agentHandler.SetHitlAuditStrategySaver(configHandler)
 	agentHandler.SetHitlDefaultReviewerSaver(configHandler)
@@ -565,37 +572,41 @@ func New(cfg *config.Config, log *logger.Logger, configPath, updateActivation st
 	}
 	pluginHub.ConfigureServices(authManager, configHandler.RuntimeConfigSnapshot)
 	app := &App{
-		pluginHub:          pluginHub,
-		config:             cfg,
-		configDir:          configDir,
-		logger:             log,
-		router:             router,
-		mcpServer:          mcpServer,
-		externalMCPMgr:     externalMCPMgr,
-		agent:              agent,
-		executor:           executor,
-		db:                 db,
-		knowledgeDB:        knowledgeDBConn,
-		auth:               authManager,
-		knowledgeManager:   knowledgeManager,
-		knowledgeRetriever: knowledgeRetriever,
-		knowledgeIndexer:   knowledgeIndexer,
-		knowledgeHandler:   knowledgeHandler,
-		agentHandler:       agentHandler,
-		robotHandler:       robotHandler,
-		c2Manager:          c2Manager,
-		c2Watchdog:         c2Watchdog,
-		c2WatchdogCancel:   watchdogCancel,
-		c2Handler:          c2Handler,
-		storageHandler:     storageHandler,
-		auditSvc:           auditSvc,
-		instanceUnlock:     instanceUnlock,
+		pluginHub:            pluginHub,
+		config:               cfg,
+		configDir:            configDir,
+		logger:               log,
+		router:               router,
+		mcpServer:            mcpServer,
+		externalMCPMgr:       externalMCPMgr,
+		agent:                agent,
+		executor:             executor,
+		db:                   db,
+		knowledgeDB:          knowledgeDBConn,
+		auth:                 authManager,
+		knowledgeManager:     knowledgeManager,
+		knowledgeRetriever:   knowledgeRetriever,
+		knowledgeIndexer:     knowledgeIndexer,
+		knowledgeHandler:     knowledgeHandler,
+		agentHandler:         agentHandler,
+		robotHandler:         robotHandler,
+		c2Manager:            c2Manager,
+		c2Watchdog:           c2Watchdog,
+		c2WatchdogCancel:     watchdogCancel,
+		c2Handler:            c2Handler,
+		storageHandler:       storageHandler,
+		auditSvc:             auditSvc,
+		cveValidationHandler: cveValidationHandler,
+		instanceUnlock:       instanceUnlock,
 	}
 	// Lark/DingTalk long connections (no public network required) start in the background when enabled; later frontend config application restarts them via RestartRobotConnections
 	app.startRobotConnections()
 	alertCtx, alertCancel := context.WithCancel(context.Background())
 	app.alertCancel = alertCancel
 	go robotHandler.RunVulnerabilityAlertWorker(alertCtx)
+	cveValidationCtx, cveValidationCancel := context.WithCancel(context.Background())
+	app.cveValidationCancel = cveValidationCancel
+	cveValidationHandler.StartWorker(cveValidationCtx)
 
 	asmWorkerCtx, asmWorkerCancel := context.WithCancel(context.Background())
 	app.asmResultSyncCancel = asmWorkerCancel
@@ -846,6 +857,7 @@ func New(cfg *config.Config, log *logger.Logger, configPath, updateActivation st
 		authManager,
 		openAPIHandler,
 		updateHandler,
+		cveValidationHandler,
 	)
 
 	agentHandler.StartDeepAssessmentRecovery()
@@ -1051,6 +1063,10 @@ func (a *App) shutdown() {
 		a.alertCancel()
 		a.alertCancel = nil
 	}
+	if a.cveValidationCancel != nil {
+		a.cveValidationCancel()
+		a.cveValidationCancel = nil
+	}
 	if a.asmResultSyncCancel != nil {
 		a.asmResultSyncCancel()
 		a.asmResultSyncCancel = nil
@@ -1215,6 +1231,7 @@ func setupRoutes(
 	authManager *security.AuthManager,
 	openAPIHandler *handler.OpenAPIHandler,
 	updateHandler *handler.UpdateHandler,
+	cveValidationHandler *handler.CVEValidationHandler,
 ) {
 	platformAuth := pluginAwarePlatformAuth(authManager, app.config.Plugins.Proxy)
 	// API routes
@@ -1458,6 +1475,8 @@ func setupRoutes(
 		protected.GET("/config/web-search", configHandler.GetWebSearch)
 		protected.PUT("/config/web-search", configHandler.UpdateWebSearch)
 		protected.POST("/config/web-search/test", configHandler.TestWebSearch)
+		protected.GET("/config/cve-validation", configHandler.GetCVEValidationConfig)
+		protected.PUT("/config/cve-validation", configHandler.UpdateCVEValidationConfig)
 		protected.GET("/tool-guard", configHandler.GetToolGuard)
 		protected.PUT("/tool-guard", configHandler.UpdateToolGuard)
 		protected.POST("/tool-guard/test", configHandler.TestToolGuard)
@@ -1684,6 +1703,9 @@ func setupRoutes(
 				app.knowledgeHandler.GetStats(c)
 			})
 		}
+
+		// Automated CVE-driven validation capability (disabled by default)
+		cveValidationHandler.RegisterRoutes(protected, api, app.config.CVEValidation)
 
 		// Vulnerability management
 		protected.GET("/vulnerabilities", vulnerabilityHandler.ListVulnerabilities)

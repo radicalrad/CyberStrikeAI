@@ -12,7 +12,7 @@ export const READ_PERMISSIONS = [
     'tasks:read', 'project:read', 'vulnerability:read', 'asset:read', 'webshell:read',
     'c2:read', 'mcp:read', 'knowledge:read', 'skills:read', 'agents:read', 'roles:read',
     'workflow:read', 'config:read', 'storage:read', 'audit:read', 'rbac:read',
-    'notification:read', 'files:read', 'openapi:read', 'update:read', 'monitor:read', 'plugins:read'
+    'notification:read', 'files:read', 'openapi:read', 'update:read', 'monitor:read', 'plugins:read', 'cve:read'
 ];
 export const UI_PERMISSIONS = [
     ...READ_PERMISSIONS, 'fofa:execute', 'chat:write', 'agent:execute',
@@ -170,6 +170,12 @@ function makeReads(session) {
         '/api/assets': { assets: [], total: 0, page: 1, page_size: 20 },
         '/api/assets/stats': { total: 0, ips: 0, domains: 0, ports: 0, recent: 0, protocols: [], coverage: { scanned: 0, scanned_30d: 0, never_scanned: 0, stale: 0 }, observation: { total: 0, observed: 0, rate: 0 } },
         '/api/assets/collections': { collections: [] },
+        '/api/cve-validation/overview': {
+            enabled: false, policy: { enabled: false, baseline_isolation: true, canonical_sources: {} },
+            counts: {}, intel_by_tier: {}, validations_by_status: {}, verdicts: {}, gaps_by_status: {},
+            intel_unmatched: 0, detection_samples: 0, sources: 0, enabled_sources: 0, events: 0,
+            baseline_isolation: true, sources_list: []
+        },
         '/api/asm/resources': { resources: [], providers: [] },
         '/api/asm/tasks': { tasks: [], total: 0, page: 1, page_size: 20 },
         '/api/asm/agent-continuations': { items: [], total: 0, page: 1, page_size: 20, status_counts: {} },
