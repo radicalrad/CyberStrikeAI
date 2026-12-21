@@ -24,6 +24,8 @@ type CVEValidationConfig struct {
 	InitialLookbackHours      int    `yaml:"initial_lookback_hours,omitempty" json:"initial_lookback_hours"`
 	MaxItemsPerSync           int    `yaml:"max_items_per_sync,omitempty" json:"max_items_per_sync"`
 	RequestTimeoutSeconds     int    `yaml:"request_timeout_seconds,omitempty" json:"request_timeout_seconds"`
+	LLMMatchingEnabled        bool   `yaml:"llm_matching_enabled,omitempty" json:"llm_matching_enabled"`
+	LLMMatchingMaxCandidates  int    `yaml:"llm_matching_max_candidates,omitempty" json:"llm_matching_max_candidates"`
 	NVDBaseURL                string `yaml:"nvd_base_url,omitempty" json:"nvd_base_url"`
 	CVEOrgBaseURL             string `yaml:"cveorg_base_url,omitempty" json:"cveorg_base_url"`
 	CIRCLBaseURL              string `yaml:"circl_base_url,omitempty" json:"circl_base_url"`
@@ -59,6 +61,9 @@ func (c CVEValidationConfig) Normalize() CVEValidationConfig {
 	}
 	if c.RequestTimeoutSeconds == 0 {
 		c.RequestTimeoutSeconds = 15
+	}
+	if c.LLMMatchingMaxCandidates == 0 {
+		c.LLMMatchingMaxCandidates = 12
 	}
 	c.NVDBaseURL = strings.TrimSpace(c.NVDBaseURL)
 	if c.NVDBaseURL == "" {
@@ -136,6 +141,9 @@ func (c CVEValidationConfig) Validate() error {
 	}
 	if c.RequestTimeoutSeconds < 5 || c.RequestTimeoutSeconds > 120 {
 		return fmt.Errorf("cve_validation.request_timeout_seconds must be between 5 and 120")
+	}
+	if c.LLMMatchingMaxCandidates < 1 || c.LLMMatchingMaxCandidates > 50 {
+		return fmt.Errorf("cve_validation.llm_matching_max_candidates must be between 1 and 50")
 	}
 	for name, raw := range map[string]string{
 		"nvd_base_url": c.NVDBaseURL, "cveorg_base_url": c.CVEOrgBaseURL, "circl_base_url": c.CIRCLBaseURL,

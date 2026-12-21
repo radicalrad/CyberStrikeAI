@@ -685,6 +685,8 @@ cve_validation:
   initial_lookback_hours: 72 # First-sync lookback window for NVD updates (1-720)
   max_items_per_sync: 25 # Maximum CVEs processed per sync run (1-500)
   request_timeout_seconds: 15 # Outbound intelligence/enrichment request timeout (5-120)
+  llm_matching_enabled: false # Optional LLM second pass over bounded CVE/asset candidates using the default AI channel
+  llm_matching_max_candidates: 12 # Maximum active assets reviewed by the LLM per CVE (1-50)
   nvd_base_url: https://services.nvd.nist.gov/rest/json/cves/2.0
   cveorg_base_url: https://cveawg.mitre.org/api/cve
   circl_base_url: https://cve.circl.lu

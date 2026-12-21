@@ -168,7 +168,7 @@ func TestValidationExecutionCorrelationAndVerdict(t *testing.T) {
 	if _, err = svc.upsertIntel(record); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = svc.MatchIntel(record.CVEID); err != nil {
+	if _, err = svc.MatchIntel(context.Background(), record.CVEID); err != nil {
 		t.Fatal(err)
 	}
 	page, err := svc.ListValidations(ValidationFilter{CVEID: record.CVEID})

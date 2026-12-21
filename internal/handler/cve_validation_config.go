@@ -25,6 +25,8 @@ func cveValidationView(cfg config.CVEValidationConfig) gin.H {
 		"initial_lookback_hours":        cfg.InitialLookbackHours,
 		"max_items_per_sync":            cfg.MaxItemsPerSync,
 		"request_timeout_seconds":       cfg.RequestTimeoutSeconds,
+		"llm_matching_enabled":          cfg.LLMMatchingEnabled,
+		"llm_matching_max_candidates":   cfg.LLMMatchingMaxCandidates,
 		"nvd_base_url":                  cfg.NVDBaseURL,
 		"cveorg_base_url":               cfg.CVEOrgBaseURL,
 		"circl_base_url":                cfg.CIRCLBaseURL,
@@ -98,6 +100,7 @@ func (h *ConfigHandler) UpdateCVEValidationConfig(c *gin.Context) {
 			Detail: map[string]interface{}{
 				"enabled": next.Enabled, "ingestion_enabled": next.IngestionEnabled,
 				"auto_queue_enabled": next.AutoQueueEnabled, "auto_queue_max_tier": next.AutoQueueMaxTier,
+				"llm_matching_enabled": next.LLMMatchingEnabled, "llm_matching_max_candidates": next.LLMMatchingMaxCandidates,
 				"processing_delay_seconds":      next.ProcessingDelaySeconds,
 				"allowed_window_start_hour_utc": next.AllowedWindowStartHourUTC,
 				"allowed_window_end_hour_utc":   next.AllowedWindowEndHourUTC,

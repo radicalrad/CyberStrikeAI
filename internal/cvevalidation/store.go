@@ -29,6 +29,7 @@ type Service struct {
 
 	mu           sync.RWMutex
 	cfg          config.CVEValidationConfig
+	advisor      MatchAdvisor
 	Now          func() time.Time
 	FetchClient  *http.Client
 	ExecClient   *http.Client
@@ -67,6 +68,27 @@ func (s *Service) Config() config.CVEValidationConfig {
 	cfg := s.cfg
 	s.mu.RUnlock()
 	return cfg.Normalize()
+}
+
+// SetMatchAdvisor installs the optional LLM matching pass. A nil advisor
+// disables it without changing deterministic matching.
+func (s *Service) SetMatchAdvisor(advisor MatchAdvisor) {
+	if s == nil {
+		return
+	}
+	s.mu.Lock()
+	s.advisor = advisor
+	s.mu.Unlock()
+}
+
+func (s *Service) matchAdvisor() MatchAdvisor {
+	if s == nil {
+		return nil
+	}
+	s.mu.RLock()
+	advisor := s.advisor
+	s.mu.RUnlock()
+	return advisor
 }
 
 func (s *Service) now() time.Time {
@@ -485,14 +507,19 @@ func (s *Service) loadMatchAssets() ([]matchAsset, error) {
 }
 
 type MatchOutcome struct {
-	MatchedCount    int `json:"matched_count"`
-	CreatedQueued   int `json:"created_queued"`
-	CreatedAwaiting int `json:"created_awaiting"`
+	MatchedCount    int    `json:"matched_count"`
+	CreatedQueued   int    `json:"created_queued"`
+	CreatedAwaiting int    `json:"created_awaiting"`
+	LLMUsed         bool   `json:"llm_used"`
+	LLMAdded        int    `json:"llm_added"`
+	LLMConfirmed    int    `json:"llm_confirmed"`
+	LLMRejected     int    `json:"llm_rejected"`
+	LLMError        string `json:"llm_error,omitempty"`
 }
 
 // MatchIntel rematches one CVE against the active authorized asset inventory.
 // Unmatched CVEs remain awareness records and are never queued.
-func (s *Service) MatchIntel(cveID string) (MatchOutcome, error) {
+func (s *Service) MatchIntel(ctx context.Context, cveID string) (MatchOutcome, error) {
 	record, err := s.GetIntel(cveID)
 	if err != nil {
 		return MatchOutcome{}, err
@@ -502,6 +529,33 @@ func (s *Service) MatchIntel(cveID string) (MatchOutcome, error) {
 		return MatchOutcome{}, err
 	}
 	matches := matchAssetsForRecord(record, assets)
+	outcome := MatchOutcome{}
+	cfg := s.Config()
+	if cfg.LLMMatchingEnabled {
+		if advisor := s.matchAdvisor(); advisor != nil {
+			assetsByID := make(map[string]matchAsset, len(assets))
+			for _, asset := range assets {
+				assetsByID[asset.ID] = asset
+			}
+			candidates := selectLLMCandidates(record, assets, matches, cfg.LLMMatchingMaxCandidates)
+			modelCandidates := make([]MatchCandidate, 0, len(candidates))
+			for _, asset := range candidates {
+				modelCandidates = append(modelCandidates, matchCandidate(asset))
+			}
+			assessments, llmErr := advisor.AssessMatches(ctx, record, modelCandidates)
+			if llmErr != nil {
+				outcome.LLMError = llmErr.Error()
+				s.Logger.Warn("LLM-assisted CVE matching failed; keeping deterministic matches",
+					zap.String("cve_id", record.CVEID), zap.Error(llmErr))
+			} else {
+				matches, outcome.LLMConfirmed, outcome.LLMRejected, outcome.LLMAdded =
+					mergeLLMAssessments(matches, assessments, assetsByID)
+				outcome.LLMUsed = true
+			}
+		} else {
+			outcome.LLMError = "LLM matching is enabled but no AI model channel is configured"
+		}
+	}
 	now := s.now()
 	tx, err := s.DB.Begin()
 	if err != nil {
@@ -534,10 +588,9 @@ func (s *Service) MatchIntel(cveID string) (MatchOutcome, error) {
 	if err = tx.Commit(); err != nil {
 		return MatchOutcome{}, err
 	}
-	outcome := MatchOutcome{MatchedCount: len(matches)}
+	outcome.MatchedCount = len(matches)
 	record.MatchStatus = status
 	record.MatchCount = len(matches)
-	cfg := s.Config()
 	for index, match := range matches {
 		if index >= cfg.MaxTargetsPerCVE {
 			break
@@ -835,7 +888,7 @@ func (s *Service) Sync(ctx context.Context, req SyncRequest) (SyncResult, error)
 			record.ExploitationStatus = ComputeExploitationStatus(record)
 			record.PriorityScore, record.PriorityTier = ComputePriorityScore(record)
 		}
-		outcome, matchErr := s.MatchIntel(record.CVEID)
+		outcome, matchErr := s.MatchIntel(ctx, record.CVEID)
 		if matchErr != nil {
 			run.Errors = append(run.Errors, fmt.Sprintf("match %s: %v", id, matchErr))
 			continue

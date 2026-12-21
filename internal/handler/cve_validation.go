@@ -16,6 +16,7 @@ import (
 	"cyberstrike-ai/internal/config"
 	"cyberstrike-ai/internal/cvevalidation"
 	"cyberstrike-ai/internal/database"
+	"cyberstrike-ai/internal/openai"
 	"cyberstrike-ai/internal/security"
 
 	"github.com/gin-gonic/gin"
@@ -53,7 +54,7 @@ func (h *CVEValidationHandler) InitCVEValidation(snapshot func() (*config.Config
 	service := cvevalidation.NewService(h.db, h.logger)
 	if snapshot != nil {
 		if cfg, err := snapshot(); err == nil && cfg != nil {
-			service.SetConfig(cfg.CVEValidation)
+			h.applyCVEConfig(service, cfg)
 		}
 	}
 	if err := service.EnsureSchema(); err != nil {
@@ -62,6 +63,25 @@ func (h *CVEValidationHandler) InitCVEValidation(snapshot func() (*config.Config
 	_, _ = service.PurgeExpired()
 	h.service = service
 	return nil
+}
+
+// applyCVEConfig pushes the live CVE validation section and the optional LLM
+// matching advisor into the service. The advisor uses the default AI channel;
+// when no usable channel exists, matching stays deterministic.
+func (h *CVEValidationHandler) applyCVEConfig(service *cvevalidation.Service, cfg *config.Config) {
+	if service == nil || cfg == nil {
+		return
+	}
+	cveCfg := cfg.CVEValidation.Normalize()
+	service.SetConfig(cveCfg)
+	var advisor cvevalidation.MatchAdvisor
+	if cveCfg.LLMMatchingEnabled {
+		if oa, _, ok := cfg.ResolveAIChannel(""); ok &&
+			strings.TrimSpace(oa.APIKey) != "" && strings.TrimSpace(oa.Model) != "" {
+			advisor = cvevalidation.NewLLMMatchAdvisor(openai.NewClient(&oa, nil, h.logger), oa.Model, cveCfg.LLMMatchingMaxCandidates)
+		}
+	}
+	service.SetMatchAdvisor(advisor)
 }
 
 func (h *CVEValidationHandler) Service() *cvevalidation.Service {
@@ -77,7 +97,7 @@ func (h *CVEValidationHandler) syncConfig() config.CVEValidationConfig {
 	}
 	if h.snapshot != nil {
 		if cfg, err := h.snapshot(); err == nil && cfg != nil {
-			h.service.SetConfig(cfg.CVEValidation)
+			h.applyCVEConfig(h.service, cfg)
 		}
 	}
 	return h.service.Config()
@@ -190,7 +210,7 @@ func (h *CVEValidationHandler) RematchIntel(c *gin.Context) {
 		return
 	}
 	cveID := c.Param("cveId")
-	outcome, err := h.service.MatchIntel(cveID)
+	outcome, err := h.service.MatchIntel(c.Request.Context(), cveID)
 	if err != nil {
 		cveError(c, err)
 		return
@@ -198,6 +218,7 @@ func (h *CVEValidationHandler) RematchIntel(c *gin.Context) {
 	if h.audit != nil {
 		h.audit.RecordOK(c, "cve_validation", "rematch_intel", "Rematch CVE against authorized asset inventory", "cve_intel", cveID, gin.H{
 			"matched_count": outcome.MatchedCount, "queued": outcome.CreatedQueued, "awaiting_approval": outcome.CreatedAwaiting,
+			"llm_used": outcome.LLMUsed, "llm_added": outcome.LLMAdded, "llm_confirmed": outcome.LLMConfirmed, "llm_rejected": outcome.LLMRejected,
 		})
 	}
 	c.JSON(http.StatusOK, outcome)

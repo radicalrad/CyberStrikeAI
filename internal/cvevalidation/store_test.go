@@ -1,6 +1,7 @@
 package cvevalidation
 
 import (
+	"context"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -335,7 +336,7 @@ func TestMatchIntelCreatesValidationForMatchedAssetOnly(t *testing.T) {
 		t.Fatalf("upsertIntel() error: %v", err)
 	}
 
-	outcome, err := svc.MatchIntel(record.CVEID)
+	outcome, err := svc.MatchIntel(context.Background(), record.CVEID)
 	if err != nil {
 		t.Fatalf("MatchIntel() error: %v", err)
 	}
@@ -370,7 +371,7 @@ func TestMatchIntelCreatesValidationForMatchedAssetOnly(t *testing.T) {
 		t.Fatalf("unexpected plan/methods: %+v %+v", request.AllowedMethods, request.Plan)
 	}
 
-	again, err := svc.MatchIntel(record.CVEID)
+	again, err := svc.MatchIntel(context.Background(), record.CVEID)
 	if err != nil {
 		t.Fatalf("MatchIntel(again) error: %v", err)
 	}
@@ -386,7 +387,7 @@ func TestMatchIntelCreatesValidationForMatchedAssetOnly(t *testing.T) {
 		AffectedProducts: []AffectedProduct{{Vendor: "apache", Product: "http server"}}}); err != nil {
 		t.Fatalf("upsertIntel(second) error: %v", err)
 	}
-	queued, err := svc.MatchIntel("CVE-2024-0002")
+	queued, err := svc.MatchIntel(context.Background(), "CVE-2024-0002")
 	if err != nil || queued.CreatedQueued != 1 || queued.CreatedAwaiting != 0 {
 		t.Fatalf("auto queue outcome = (%+v, %v)", queued, err)
 	}
@@ -484,7 +485,7 @@ func TestCreateManualValidation(t *testing.T) {
 		AffectedProducts: []AffectedProduct{{Vendor: "apache", Product: "http server"}}}); err != nil {
 		t.Fatalf("upsertIntel: %v", err)
 	}
-	if _, err := svc.MatchIntel("CVE-2024-0001"); err != nil {
+	if _, err := svc.MatchIntel(context.Background(), "CVE-2024-0001"); err != nil {
 		t.Fatalf("MatchIntel: %v", err)
 	}
 
@@ -765,7 +766,7 @@ func TestOverviewAndBuildReport(t *testing.T) {
 		AffectedProducts: []AffectedProduct{{Vendor: "apache", Product: "http server"}}}); err != nil {
 		t.Fatalf("upsertIntel: %v", err)
 	}
-	if _, err := svc.MatchIntel("CVE-2024-0001"); err != nil {
+	if _, err := svc.MatchIntel(context.Background(), "CVE-2024-0001"); err != nil {
 		t.Fatalf("MatchIntel: %v", err)
 	}
 	source, err := svc.CreateDetectionSource("tester", DetectionSourceInput{Name: "SIEM", Kind: "siem"})

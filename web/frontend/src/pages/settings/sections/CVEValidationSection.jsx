@@ -16,6 +16,8 @@ const initial = {
     initial_lookback_hours: 72,
     max_items_per_sync: 25,
     request_timeout_seconds: 15,
+    llm_matching_enabled: false,
+    llm_matching_max_candidates: 12,
     nvd_base_url: 'https://services.nvd.nist.gov/rest/json/cves/2.0',
     cveorg_base_url: 'https://cveawg.mitre.org/api/cve',
     circl_base_url: 'https://cve.circl.lu',
@@ -52,6 +54,9 @@ const FALLBACKS = {
     initial_lookback_hours: "Initial lookback (hours)",
     max_items_per_sync: "Maximum CVEs per sync",
     request_timeout_seconds: "Request timeout (seconds)",
+    llm_matching_enabled: "LLM-assisted matching",
+    llmMatchingHint: "Uses the default AI model to confirm weak matches and add semantic matches. Deterministic matches are never removed, and model-added matches require human approval unless the auto-queue policy applies.",
+    llm_matching_max_candidates: "LLM candidate limit",
     nvd_api_key: "NVD API key",
     keyPlaceholder: "A key is configured; enter a new one to replace it",
     enterKey: "Optional; raises NVD rate limits",
@@ -174,6 +179,12 @@ export default function CVEValidationSection() {
                 {numberField('initial_lookback_hours', 1, 720)}
                 {numberField('max_items_per_sync', 1, 500)}
                 {numberField('request_timeout_seconds', 5, 120)}
+                <label className="settings-field">
+                    <Text type="tertiary" size="small">{tr('llm_matching_enabled')}</Text>
+                    <div><Switch checked={form.llm_matching_enabled} disabled={locked} onChange={value => update('llm_matching_enabled', value)} /></div>
+                    <Hint>{tr('llmMatchingHint')}</Hint>
+                </label>
+                {numberField('llm_matching_max_candidates', 1, 50)}
                 <label className="settings-field">
                     <Text type="tertiary" size="small">{tr('nvd_api_key')}</Text>
                     <Input

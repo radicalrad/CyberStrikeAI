@@ -452,6 +452,8 @@ func openAPISchemasPart4() map[string]interface{} {
 				"initial_lookback_hours":        map[string]interface{}{"type": "integer"},
 				"max_items_per_sync":            map[string]interface{}{"type": "integer"},
 				"request_timeout_seconds":       map[string]interface{}{"type": "integer"},
+				"llm_matching_enabled":          map[string]interface{}{"type": "boolean"},
+				"llm_matching_max_candidates":   map[string]interface{}{"type": "integer"},
 				"nvd_base_url":                  map[string]interface{}{"type": "string"},
 				"cveorg_base_url":               map[string]interface{}{"type": "string"},
 				"circl_base_url":                map[string]interface{}{"type": "string"},
@@ -481,7 +483,7 @@ func openAPISchemasPart5() map[string]interface{} {
 	return map[string]interface{}{
 		"CVEValidationConfigUpdate": map[string]interface{}{
 			"type":        "object",
-			"description": "Partial cve_validation update. Omitted fields keep their current values. Bounds are validated, for example sync_interval_minutes 5-1440, max_items_per_sync 1-500, request_timeout_seconds 5-120, auto_queue_max_tier 1-4, max_actions_per_run 1-20, max_targets_per_cve 1-100, webhook_rate_limit_per_minute 1-10000, and retention_days 1-3650.",
+			"description": "Partial cve_validation update. Omitted fields keep their current values. Bounds are validated, for example sync_interval_minutes 5-1440, max_items_per_sync 1-500, request_timeout_seconds 5-120, llm_matching_max_candidates 1-50, auto_queue_max_tier 1-4, max_actions_per_run 1-20, max_targets_per_cve 1-100, webhook_rate_limit_per_minute 1-10000, and retention_days 1-3650.",
 			"properties": map[string]interface{}{
 				"enabled":                       map[string]interface{}{"type": "boolean"},
 				"ingestion_enabled":             map[string]interface{}{"type": "boolean"},
@@ -489,6 +491,8 @@ func openAPISchemasPart5() map[string]interface{} {
 				"initial_lookback_hours":        map[string]interface{}{"type": "integer"},
 				"max_items_per_sync":            map[string]interface{}{"type": "integer"},
 				"request_timeout_seconds":       map[string]interface{}{"type": "integer"},
+				"llm_matching_enabled":          map[string]interface{}{"type": "boolean"},
+				"llm_matching_max_candidates":   map[string]interface{}{"type": "integer"},
 				"nvd_base_url":                  map[string]interface{}{"type": "string", "format": "uri"},
 				"cveorg_base_url":               map[string]interface{}{"type": "string", "format": "uri"},
 				"circl_base_url":                map[string]interface{}{"type": "string", "format": "uri"},
