@@ -1,6 +1,7 @@
 import { translate } from '../../lib/messages.js';
 import { downloadTextFile } from '../../lib/table-files.js';
 
+// eslint-disable-next-line no-control-regex -- control characters are exactly what must be stripped
 const ILLEGAL_XML_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
 const WIDE_CHAR = /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE10-\uFE6F\uFF00-\uFF60\uFFE0-\uFFE6]/;
 

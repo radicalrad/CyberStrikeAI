@@ -13,7 +13,7 @@ This file applies to the entire repository. The repository is the `radicalrad/Cy
    - `web/static/i18n/ar-SA.json`
    Add new keys to all four with identical key paths and identical interpolation variable names. `en-US`, `ru-RU`, and `ar-SA` must not contain Chinese characters. Only the `zh-CN` catalog may contain Chinese UI translations.
 4. **Language names in menus are English/localized labels**, for example `Chinese (Simplified)`, never native Chinese characters in the shared `LANGUAGES` list. Keep the bottom sidebar language menu free of Chinese characters.
-5. **No hardcoded Chinese in frontend source or fallbacks.** Run `npm run audit:i18n` and keep `missingKeys`, `catalogGaps`, `directChineseJSX`, `chineseFallbacks`, and `candidates` at zero.
+5. **No hardcoded Chinese in frontend source or fallbacks.** Run `npm run audit:i18n` and `npm run lint` and keep `missingKeys`, `catalogGaps`, `directChineseJSX`, `chineseFallbacks`, and `candidates` at zero.
 6. **Default language is English.** Keep the `en-US` bootstrap fallback in `web/frontend/index.html` and `DEFAULT_LANG = 'en-US'` in `web/frontend/src/lib/i18n.jsx` aligned. Browser language detection may still select `zh-CN`, `ru-RU`, or `ar-SA` when explicitly matched or stored in `localStorage`.
 7. **English-first documentation:** `README.md` and `docs/en-US/*` are English-first. `docs/zh-CN/*` may remain Chinese for translation parity, but new or changed English docs must not contain Chinese prose (language switcher links to the `zh-CN` docs are the only exception). Keep Chinese docs structurally in sync when practical.
 
@@ -80,7 +80,7 @@ This file applies to the entire repository. The repository is the `radicalrad/Cy
 - Use Node.js `>=26.15.1` and Go `1.27.5` (`GOTOOLCHAIN=local` if using a local toolchain). Keep Node on `PATH` when running full `go test ./...`: Pi worker tests share the Node runtime and fail with `Pi worker closed stdout before handshake` when Node is unavailable.
 - Required verification after changes:
   - Go: `go test ./...` (and targeted packages for touched areas); `go vet ./...` when touching backend.
-  - Frontend: in `web/frontend`, run `npm run build`, `node --test tests/*.test.mjs`, `npm run audit:i18n`, and relevant Playwright specs such as `tests/vision-and-knowledge-settings.spec.mjs`, `tests/agent-profiles.spec.mjs`, `tests/agents-management.spec.mjs`, and `tests/interface-language.spec.mjs`.
+  - Frontend: in `web/frontend`, run `npm run build`, `npm run lint`, `node --test tests/*.test.mjs`, `npm run audit:i18n`, and relevant Playwright specs such as `tests/vision-and-knowledge-settings.spec.mjs`, `tests/agent-profiles.spec.mjs`, `tests/agents-management.spec.mjs`, and `tests/interface-language.spec.mjs`.
   - Check `git diff --check` and ensure the rebuilt `web/static/app` bundle is included in commits.
 - Frontend CI shards Playwright across 3 workers with `--fully-parallel`; keep new UI tests reasonably scoped to avoid timeouts.
 - On Windows, POSIX file-mode assertions are not meaningful; tests should check regular/writable files and only assert `0600` on non-Windows platforms.

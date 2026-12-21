@@ -5,7 +5,7 @@ import { useAuth } from '../../lib/auth';
 import { useT } from '../../lib/i18n';
 import { EvidencePanel } from '../evidence';
 
-const { Text, Title } = Typography;
+const { Title } = Typography;
 
 const MODE_TAG = {
     single: { key: 'chat.agentModePiSingle', label: 'Single agent', color: 'blue' },

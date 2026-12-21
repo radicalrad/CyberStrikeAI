@@ -29,6 +29,8 @@ jobs:
         run: |
           npm ci --prefix web/frontend
           npm run --prefix web/frontend build
+      - name: Lint frontend sources
+        run: npm run --prefix web/frontend lint
       - name: Committed bundle matches sources
         run: |
           if [ -n "$(git status --porcelain web/static/app)" ]; then

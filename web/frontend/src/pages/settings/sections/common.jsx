@@ -4,7 +4,7 @@ import { useT } from '../../../lib/i18n';
 
 const { Text } = Typography;
 
-export function PermissionBanner({ permission, label }) {
+export function PermissionBanner({ permission }) {
     const t = useT();
     return (
         <Banner

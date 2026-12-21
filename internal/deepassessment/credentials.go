@@ -1,18 +1,15 @@
 package deepassessment
 
 import (
-	"crypto/aes"
-	"crypto/cipher"
-	"crypto/rand"
 	"database/sql"
-	"encoding/base64"
 	"fmt"
-	"io"
 	"net/url"
 	"sort"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"cyberstrike-ai/internal/webhookauth"
 
 	"github.com/google/uuid"
 )
@@ -48,47 +45,16 @@ type CredentialRevealed struct {
 	Secret string `json:"secret"`
 }
 
+func credentialSecretAAD(taskID, credID string) string {
+	return taskID + "\x00" + credID
+}
+
 func encryptCredentialSecret(key []byte, taskID, credID, plaintext string) (string, error) {
-	block, err := aes.NewCipher(key)
-	if err != nil {
-		return "", err
-	}
-	gcm, err := cipher.NewGCM(block)
-	if err != nil {
-		return "", err
-	}
-	nonce := make([]byte, gcm.NonceSize())
-	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
-		return "", err
-	}
-	aad := []byte(taskID + "\x00" + credID)
-	sealed := gcm.Seal(nonce, nonce, []byte(plaintext), aad)
-	return base64.StdEncoding.EncodeToString(sealed), nil
+	return webhookauth.EncryptSecret(key, credentialSecretAAD(taskID, credID), plaintext)
 }
 
 func decryptCredentialSecret(key []byte, taskID, credID, encoded string) (string, error) {
-	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(encoded))
-	if err != nil {
-		return "", err
-	}
-	block, err := aes.NewCipher(key)
-	if err != nil {
-		return "", err
-	}
-	gcm, err := cipher.NewGCM(block)
-	if err != nil {
-		return "", err
-	}
-	ns := gcm.NonceSize()
-	if len(raw) < ns {
-		return "", fmt.Errorf("ciphertext too short")
-	}
-	aad := []byte(taskID + "\x00" + credID)
-	plain, err := gcm.Open(nil, raw[:ns], raw[ns:], aad)
-	if err != nil {
-		return "", err
-	}
-	return string(plain), nil
+	return webhookauth.DecryptSecret(key, credentialSecretAAD(taskID, credID), encoded)
 }
 
 func maskSecretHint(secret string) string {

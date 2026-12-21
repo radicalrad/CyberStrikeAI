@@ -5,7 +5,7 @@ import {
 import { IconRefresh, IconSearch, IconSend } from '@douyinfe/semi-icons';
 import { api, errorMessage, request } from '../../lib/http';
 import { useT } from '../../lib/i18n';
-import { PageHeader, SectionCard, JsonViewer, toastError } from '../../components/ui';
+import { PageHeader, JsonViewer, toastError } from '../../components/ui';
 import './page.css';
 
 const { Text, Paragraph } = Typography;
@@ -37,7 +37,7 @@ function pathParamNames(path) {
     return Array.from(path.matchAll(/\{([^}]+)\}/g)).map(match => match[1]);
 }
 
-function TryPanel({ operation, spec }) {
+function TryPanel({ operation }) {
     const t = useT();
     const op = operation.operation || {};
     const params = op.parameters || [];

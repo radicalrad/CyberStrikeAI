@@ -28,7 +28,7 @@ export class YamlError extends Error {
 /* Serialization                                                       */
 /* ------------------------------------------------------------------ */
 
-const NEEDS_QUOTE = /^(?:[-?:,\[\]{}#&*!|>'"%@`]|.*[:\s]$|.*\s#|.*[\n\r\t])/;
+const NEEDS_QUOTE = /^(?:[-?:,[\]{}#&*!|>'"%@`]|.*[:\s]$|.*\s#|.*[\n\r\t])/;
 const RESERVED = /^(?:true|false|null|~|yes|no|on|off|[-+]?(?:\d+|\d*\.\d+)(?:[eE][-+]?\d+)?)$/i;
 
 function isPlain(value) {
@@ -220,7 +220,7 @@ function hasMappingColon(text, line) {
         const { end } = readQuoted(text, 0, line);
         return text.slice(end).trimStart().startsWith(':');
     }
-    if (/^[\[{]/.test(text)) return false;
+    if (/^[[{]/.test(text)) return false;
     for (let i = 0; i < text.length; i += 1) {
         if (text[i] === ':' && (i + 1 >= text.length || /\s/.test(text[i + 1]))) return true;
     }
@@ -397,7 +397,7 @@ function parseSequence(state, indent) {
             else list.push(null);
             continue;
         }
-        if (hasMappingColon(afterDash, ln.line) && !/^[\[{]/.test(afterDash)) {
+        if (hasMappingColon(afterDash, ln.line) && !/^[[{]/.test(afterDash)) {
             const pair = splitKey(afterDash, ln.line);
             const map = {};
             map[pair.key] = parseAfterKey(state, contentIndent, pair.rest, ln.line);

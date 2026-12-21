@@ -33,10 +33,19 @@ func (e *APIError) Error() string {
 	return fmt.Sprintf("openai api error: status=%d body=%s", e.StatusCode, e.Body)
 }
 
+// defaultModelHTTPClient keeps the standard transport (dial and TLS timeouts)
+// and bounds the wait for response headers. It sets no total timeout so long
+// streaming completions are not cut off.
+var defaultModelHTTPClient = func() *http.Client {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.ResponseHeaderTimeout = 2 * time.Minute
+	return &http.Client{Transport: transport}
+}()
+
 // NewClient creates a new OpenAI client.
 func NewClient(cfg *config.OpenAIConfig, httpClient *http.Client, logger *zap.Logger) *Client {
 	if httpClient == nil {
-		httpClient = http.DefaultClient
+		httpClient = defaultModelHTTPClient
 	}
 	if logger == nil {
 		logger = zap.NewNop()

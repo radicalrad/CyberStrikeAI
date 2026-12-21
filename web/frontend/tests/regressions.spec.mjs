@@ -498,7 +498,7 @@ test.describe('chat composer settings', () => {
             hitl, defaultTimeoutSeconds: 90, hitlGlobalToolWhitelist: []
         } }));
         mockApi.respond('PUT', '/api/hitl/config', request => {
-            const { conversationId, ...config } = request.body;
+            const { conversationId: _conversationId, ...config } = request.body;
             hitl = config;
             return { json: { ok: true } };
         });
@@ -999,7 +999,7 @@ test.describe('chat composer settings', () => {
             hitl, defaultTimeoutSeconds: 90, hitlGlobalToolWhitelist: []
         } }));
         mockApi.respond('PUT', '/api/hitl/config', request => {
-            const { conversationId, ...config } = request.body;
+            const { conversationId: _conversationId, ...config } = request.body;
             hitl = config;
             return { json: { ok: true } };
         });

@@ -186,7 +186,7 @@ func telegramGetMe(ctx context.Context, token string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := nilSafeHTTPClient().Do(req)
 	if err != nil {
 		return "", err
 	}

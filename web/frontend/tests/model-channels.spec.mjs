@@ -76,7 +76,7 @@ test.describe('model channel editing', () => {
         const config = modelConfig();
         mockApi.respond('GET', '/api/config', () => ({ json: config }));
         mockApi.respond('PUT', '/api/config', ({ body }) => {
-            const { create, channel_id, make_default, ...channel } = body.ai_channel;
+            const { channel_id, ...channel } = body.ai_channel;
             config.ai.channels[channel_id] = channel;
             return { json: {} };
         });

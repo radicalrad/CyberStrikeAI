@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
     Banner, Button, Checkbox, Input, InputNumber, Radio, RadioGroup, Select, Space, Spin, Tabs, TabPane, Tag, TextArea, Typography
 } from '@douyinfe/semi-ui';
-import { IconBolt, IconCheckCircleStroked, IconExternalOpen, IconPlay, IconRefresh, IconStop } from '@douyinfe/semi-icons';
+import { IconBolt, IconCheckCircleStroked, IconExternalOpen, IconRefresh, IconStop } from '@douyinfe/semi-icons';
 import { useT } from '../../lib/i18n';
 import { CopyButton, Drawer, ErrorBanner, JsonViewer, KeyValueList, toastError, toastSuccess } from '../../components/ui';
 import {

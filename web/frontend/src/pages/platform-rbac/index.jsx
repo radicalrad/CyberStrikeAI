@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-    Button, Checkbox, Form, Input, Space, Tabs, Tag, Typography
+    Button, Checkbox, Form, Space, Tabs, Tag, Typography
 } from '@douyinfe/semi-ui';
 import { IconDelete, IconEdit, IconPlus, IconRefresh } from '@douyinfe/semi-icons';
 import { api } from '../../lib/http';

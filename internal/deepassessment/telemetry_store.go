@@ -1,7 +1,6 @@
 package deepassessment
 
 import (
-	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -20,44 +19,20 @@ import (
 	"unicode"
 
 	"cyberstrike-ai/internal/config"
+	"cyberstrike-ai/internal/webhookauth"
 	"github.com/google/uuid"
 )
 
 type telemetryConfig struct {
-	mu          sync.RWMutex
-	cfg         config.PurpleTeamConfig
-	rateMu      sync.Mutex
-	rateEntries map[string]telemetryRateEntry
-}
-
-type telemetryRateEntry struct {
-	count    int
-	windowAt time.Time
+	mu       sync.RWMutex
+	cfg      config.PurpleTeamConfig
+	limiters webhookauth.RateLimiter
 }
 
 // AllowTelemetryWebhook applies a per-source minute window so unauthenticated
 // X-Forwarded-For headers cannot bypass the authenticated source limit.
 func (s *Store) AllowTelemetryWebhook(sourceID string, limit int) bool {
-	if limit <= 0 {
-		return true
-	}
-	now := time.Now()
-	s.telemetry.rateMu.Lock()
-	defer s.telemetry.rateMu.Unlock()
-	if s.telemetry.rateEntries == nil {
-		s.telemetry.rateEntries = map[string]telemetryRateEntry{}
-	}
-	entry, ok := s.telemetry.rateEntries[sourceID]
-	if !ok || now.Sub(entry.windowAt) > time.Minute {
-		s.telemetry.rateEntries[sourceID] = telemetryRateEntry{count: 1, windowAt: now}
-		return true
-	}
-	if entry.count >= limit {
-		return false
-	}
-	entry.count++
-	s.telemetry.rateEntries[sourceID] = entry
-	return true
+	return s.telemetry.limiters.Allow(sourceID, limit)
 }
 
 // SetPurpleTeamConfig updates the in-memory purple-team correlation settings.
@@ -220,8 +195,7 @@ func randomTelemetrySecret() (string, error) {
 }
 
 func hashTelemetryToken(token string) string {
-	sum := sha256.Sum256([]byte(token))
-	return hex.EncodeToString(sum[:])
+	return webhookauth.HashToken(token)
 }
 
 func normalizeTelemetrySourceInput(in TelemetrySourceInput, existing *TelemetrySource) (TelemetrySourceInput, error) {
@@ -538,11 +512,7 @@ func (s *Store) VerifyTelemetrySignature(source TelemetrySource, signature, time
 	if signature == "" || timestamp == "" {
 		return ErrTelemetrySource
 	}
-	unix, parseErr := strconv.ParseInt(timestamp, 10, 64)
-	if parseErr != nil {
-		return ErrTelemetrySource
-	}
-	if delta := time.Since(time.Unix(unix, 0)); delta > 5*time.Minute || delta < -5*time.Minute {
+	if err := webhookauth.ValidateTimestamp(timestamp, time.Now()); err != nil {
 		return ErrTelemetrySource
 	}
 	_, _, secretCiphertext, err := s.telemetrySourceAuth(source.ID, source.TaskID)
@@ -557,12 +527,7 @@ func (s *Store) VerifyTelemetrySignature(source TelemetrySource, signature, time
 	if decryptErr != nil {
 		return ErrTelemetrySource
 	}
-	mac := hmac.New(sha256.New, []byte(secret))
-	mac.Write([]byte(timestamp + "."))
-	mac.Write(body)
-	expected := hex.EncodeToString(mac.Sum(nil))
-	provided := strings.ToLower(strings.TrimPrefix(strings.ToLower(signature), "sha256="))
-	if subtle.ConstantTimeCompare([]byte(expected), []byte(provided)) != 1 {
+	if !webhookauth.VerifyMAC(secret, signature, timestamp, body) {
 		return ErrTelemetrySource
 	}
 	return nil

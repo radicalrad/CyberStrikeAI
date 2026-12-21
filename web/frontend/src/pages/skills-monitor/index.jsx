@@ -5,7 +5,7 @@ import { useAuth } from '../../lib/auth';
 import { useT } from '../../lib/i18n';
 import { useResource } from '../../components/hooks';
 import {
-    DataTable, ErrorBanner, PageHeader, SectionCard, StatGrid, confirmAction, toastError, toastSuccess
+    DataTable, ErrorBanner, PageHeader, SectionCard, StatGrid, confirmAction, toastSuccess
 } from '../../components/ui';
 import { formatNumber, formatPercent } from '../../lib/format';
 

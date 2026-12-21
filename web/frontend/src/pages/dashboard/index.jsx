@@ -9,7 +9,7 @@ import { api } from '../../lib/http';
 import { useI18n, useT } from '../../lib/i18n';
 import { useInterval, useResource } from '../../components/hooks';
 import { PageHeader, SectionCard, StatGrid, ErrorBanner, SeverityTag } from '../../components/ui';
-import { formatDateTime, formatNumber, formatPercent } from '../../lib/format';
+import { formatDateTime, formatPercent } from '../../lib/format';
 import VulnerabilityOverview, { asCount, displayCount, severityCount } from './vulnerability-overview';
 import './page.css';
 

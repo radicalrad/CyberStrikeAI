@@ -1,7 +1,7 @@
 /** Chat workspace: conversation list, message area, streaming send, approvals, and execution plan. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Collapse, Progress, SideSheet, Typography } from '@douyinfe/semi-ui';
+import { Collapse, Progress, SideSheet } from '@douyinfe/semi-ui';
 
 import { api } from '../../lib/http';
 import { useAuth } from '../../lib/auth';
@@ -24,7 +24,7 @@ import { useConversationActions } from './useConversationActions';
 import { useModelPreferences } from './useModelPreferences';
 import './page.css';
 
-const { Text } = Typography;
+
 
 const PAGE_SIZE = 20;
 const DEFAULT_WORKSPACE = '__none__';
@@ -500,7 +500,7 @@ export default function Page() {
     }, [conversations.data, detail.conversation]);
 
     const {
-        createConversation, renameConversation, togglePin, deleteConversation, batchDelete, deleteTurn
+        renameConversation, togglePin, deleteConversation, batchDelete, deleteTurn
     } = useConversationActions({
         t,
         conversationRef,

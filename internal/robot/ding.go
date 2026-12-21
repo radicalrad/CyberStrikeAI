@@ -137,7 +137,7 @@ func handleDingMessage(ctx context.Context, msg *chatbot.BotCallbackDataModel, c
 		return
 	}
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := nilSafeHTTPClient().Do(req)
 	if err != nil {
 		logger.Warn("DingTalk reply request failed", zap.Error(err))
 		return

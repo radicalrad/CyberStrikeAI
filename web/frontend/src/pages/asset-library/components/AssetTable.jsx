@@ -3,7 +3,7 @@ import { Button, Space, Typography } from '@douyinfe/semi-ui';
 import { formatDateTime } from '../../../lib/format';
 import { useT } from '../../../lib/i18n';
 import { DataTable, confirmAction, toastError } from '../../../components/ui';
-import { AssetStatusTag, ProtocolTag, RiskTag, TooltipText } from './AssetBits';
+import { ProtocolTag, RiskTag, TooltipText } from './AssetBits';
 import { sourceLabel } from './assetConstants';
 import { assetTargetLabel } from './assetTarget';
 

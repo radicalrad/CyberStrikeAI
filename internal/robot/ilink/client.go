@@ -142,11 +142,13 @@ func (c *Client) doRequest(ctx context.Context, method, path string, body []byte
 	if client == nil {
 		client = http.DefaultClient
 	}
-	if timeout > 0 {
-		ctx2, cancel := context.WithTimeout(ctx, timeout)
-		defer cancel()
-		req = req.WithContext(ctx2)
+	if timeout <= 0 {
+		// Bound long polls even when the caller does not pass a timeout.
+		timeout = 5 * time.Minute
 	}
+	ctx2, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	req = req.WithContext(ctx2)
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err

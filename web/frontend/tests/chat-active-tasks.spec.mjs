@@ -1,5 +1,5 @@
 import {
-    test, expect, visit, ready, screenshot, label, conversationListFixture,
+    test, expect, visit, screenshot, label, conversationListFixture,
     UI_PERMISSIONS, CONVERSATION
 } from './fixtures.mjs';
 

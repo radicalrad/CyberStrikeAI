@@ -308,7 +308,7 @@ export default function QueueDetailDrawer({ queueId, visible, canWrite, canDelet
         {
             title: t('tasks.title', null, "Task Management"),
             dataIndex: 'message',
-            render: (value, record) => (
+            render: (value, _record) => (
                 <span className="task-cell-message" title={value}>{value || t('tasks.taskIncomplete', null, "Task information incomplete")}</span>
             )
         },

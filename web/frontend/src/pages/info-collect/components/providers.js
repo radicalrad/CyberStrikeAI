@@ -96,7 +96,7 @@ export function defaultVisibleFields(fields, limit = 5) {
 }
 
 /** Infer the target address (host/domain/IP) from a result row. */
-export function inferTarget(row, fields) {
+export function inferTarget(row, _fields) {
     if (!row || typeof row !== 'object') return '';
     const pick = names => {
         for (const name of names) {

@@ -29,6 +29,7 @@ cd web/frontend
 npm run build
 node --test tests/*.test.mjs
 npm run audit:i18n
+npm run lint
 ```
 
 `npm run audit:i18n` must report zero missing keys, catalog gaps, direct Chinese JSX, Chinese fallbacks, and candidates.

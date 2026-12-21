@@ -18,7 +18,7 @@ import (
 // late: net/http also copies private headers into redirected requests.
 func customHeaderHTTPClient(base *http.Client, cfg *config.OpenAIConfig) *http.Client {
 	if base == nil {
-		base = http.DefaultClient
+		base = defaultModelHTTPClient
 	}
 	if cfg == nil && !evidence.Default().Enabled("llm") {
 		return base

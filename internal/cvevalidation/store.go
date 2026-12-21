@@ -17,6 +17,7 @@ import (
 
 	"cyberstrike-ai/internal/config"
 	"cyberstrike-ai/internal/database"
+	"cyberstrike-ai/internal/webhookauth"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -31,14 +32,8 @@ type Service struct {
 	Now          func() time.Time
 	FetchClient  *http.Client
 	ExecClient   *http.Client
-	rateMu       sync.Mutex
-	rateEntries  map[string]rateEntry
+	webhookLimit webhookauth.RateLimiter
 	lastAutoSync time.Time
-}
-
-type rateEntry struct {
-	count    int
-	windowAt time.Time
 }
 
 func NewService(db *database.DB, logger *zap.Logger) *Service {
@@ -51,7 +46,6 @@ func NewService(db *database.DB, logger *zap.Logger) *Service {
 		Now:         time.Now,
 		FetchClient: &http.Client{Timeout: 20 * time.Second},
 		ExecClient:  &http.Client{Timeout: 15 * time.Second},
-		rateEntries: map[string]rateEntry{},
 	}
 	return service
 }

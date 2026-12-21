@@ -1,74 +1,38 @@
 package cvevalidation
 
 import (
-	"crypto/aes"
-	"crypto/cipher"
-	"crypto/hmac"
-	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
 	"database/sql"
-	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 
 	"cyberstrike-ai/internal/database"
+	"cyberstrike-ai/internal/webhookauth"
 
 	"github.com/google/uuid"
 )
 
 func hashDetectionToken(token string) string {
-	sum := sha256.Sum256([]byte(token))
-	return hex.EncodeToString(sum[:])
+	return webhookauth.HashToken(token)
+}
+
+// detectionSecretAAD preserves the namespace binding used by stored secrets.
+func detectionSecretAAD(sourceID string) string {
+	return "cve-validation\x00" + sourceID
 }
 
 func encryptDetectionSecret(key []byte, sourceID, plaintext string) (string, error) {
-	block, err := aes.NewCipher(key)
-	if err != nil {
-		return "", err
-	}
-	gcm, err := cipher.NewGCM(block)
-	if err != nil {
-		return "", err
-	}
-	nonce := make([]byte, gcm.NonceSize())
-	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
-		return "", err
-	}
-	aad := []byte("cve-validation\x00" + sourceID)
-	sealed := gcm.Seal(nonce, nonce, []byte(plaintext), aad)
-	return base64.StdEncoding.EncodeToString(sealed), nil
+	return webhookauth.EncryptSecret(key, detectionSecretAAD(sourceID), plaintext)
 }
 
 func decryptDetectionSecret(key []byte, sourceID, encoded string) (string, error) {
-	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(encoded))
-	if err != nil {
-		return "", err
-	}
-	block, err := aes.NewCipher(key)
-	if err != nil {
-		return "", err
-	}
-	gcm, err := cipher.NewGCM(block)
-	if err != nil {
-		return "", err
-	}
-	nonceSize := gcm.NonceSize()
-	if len(raw) < nonceSize {
-		return "", fmt.Errorf("ciphertext too short")
-	}
-	plain, err := gcm.Open(nil, raw[:nonceSize], raw[nonceSize:], []byte("cve-validation\x00"+sourceID))
-	if err != nil {
-		return "", err
-	}
-	return string(plain), nil
+	return webhookauth.DecryptSecret(key, detectionSecretAAD(sourceID), encoded)
 }
 
 func detectionSourceColumns() string {
@@ -377,11 +341,7 @@ func (s *Service) VerifyDetectionSignature(source DetectionSource, signature, ti
 	if signature == "" || timestamp == "" {
 		return ErrSourceAuth
 	}
-	unix, err := strconv.ParseInt(timestamp, 10, 64)
-	if err != nil {
-		return ErrSourceAuth
-	}
-	if delta := time.Since(time.Unix(unix, 0)); delta > 5*time.Minute || delta < -5*time.Minute {
+	if err := webhookauth.ValidateTimestamp(timestamp, time.Now()); err != nil {
 		return ErrSourceAuth
 	}
 	_, _, ciphertext, err := s.detectionSourceAuth(source.ID)
@@ -396,12 +356,7 @@ func (s *Service) VerifyDetectionSignature(source DetectionSource, signature, ti
 	if err != nil {
 		return ErrSourceAuth
 	}
-	mac := hmac.New(sha256.New, []byte(secret))
-	mac.Write([]byte(timestamp + "."))
-	mac.Write(body)
-	expected := hex.EncodeToString(mac.Sum(nil))
-	provided := strings.ToLower(strings.TrimPrefix(strings.ToLower(signature), "sha256="))
-	if subtle.ConstantTimeCompare([]byte(expected), []byte(provided)) != 1 {
+	if !webhookauth.VerifyMAC(secret, signature, timestamp, body) {
 		return ErrSourceAuth
 	}
 	return nil
@@ -411,23 +366,7 @@ func (s *Service) AllowWebhook(sourceID string, limit int) bool {
 	if limit <= 0 {
 		return true
 	}
-	now := s.now()
-	s.rateMu.Lock()
-	defer s.rateMu.Unlock()
-	if s.rateEntries == nil {
-		s.rateEntries = map[string]rateEntry{}
-	}
-	entry, ok := s.rateEntries[sourceID]
-	if !ok || now.Sub(entry.windowAt) > time.Minute {
-		s.rateEntries[sourceID] = rateEntry{count: 1, windowAt: now}
-		return true
-	}
-	if entry.count >= limit {
-		return false
-	}
-	entry.count++
-	s.rateEntries[sourceID] = entry
-	return true
+	return s.webhookLimit.AllowAt(sourceID, limit, s.now())
 }
 
 func (s *Service) RecordDetectionSourceError(sourceID, message string) {

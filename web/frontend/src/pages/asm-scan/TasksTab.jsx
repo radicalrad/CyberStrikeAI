@@ -36,7 +36,7 @@ function buildStatusFilterOptions(t) {
 export default function TasksTab({
     tasksRes, filters, setFilters, resources, projects,
     canManage, canImportAssets, canImportVulns,
-    onOpenCreate, onOpenAddResource, onSelectTask, onOpenImportAssets, onOpenImportVulns
+    onOpenAddResource, onSelectTask, onOpenImportAssets, onOpenImportVulns
 }) {
     const t = useT();
     const navigate = useNavigate();

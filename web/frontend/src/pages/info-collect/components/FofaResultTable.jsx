@@ -1,5 +1,5 @@
 /** Search result table: target column + up to 5 visible fields + details; row multi-select is used for import. */
-import { Button, Space, Typography } from '@douyinfe/semi-ui';
+import { Button, Typography } from '@douyinfe/semi-ui';
 import { useT } from '../../../lib/i18n';
 import { DataTable } from '../../../components/ui';
 import { TooltipText } from '../../asset-library/components/AssetBits';
